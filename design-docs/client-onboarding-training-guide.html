@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Client Onboarding Training Guide · FLOW</title>
+<style>
+  :root{
+    --navy:#14233f; --navy-2:#1f3358; --orange:#f26b21; --orange-d:#c9540f; --orange-bg:#fff3ec;
+    --ink:#0f172a; --mute:#64748b; --line:#e2e8f0; --bg:#f6f8fb; --card:#fff;
+    --green:#059669; --green-bg:#ecfdf5; --red:#e11d48; --red-bg:#fff1f2; --amber:#b45309; --amber-bg:#fffbeb; --blue:#0369a1; --blue-bg:#f0f9ff;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:70px}
+  body{margin:0;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+  a{color:var(--orange-d)}
+  .top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 20px}
+  .top b{font-size:15px;letter-spacing:.2px}
+  .top .sp{flex:1}
+  .top button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+  .top button.on{background:var(--orange);border-color:var(--orange)}
+  .wrap{display:grid;grid-template-columns:230px 1fr;gap:28px;max-width:1180px;margin:0 auto;padding:24px 20px 80px}
+  nav.side{position:sticky;top:70px;align-self:start;max-height:calc(100vh - 90px);overflow:auto;font-size:13.5px}
+  nav.side a{display:block;padding:6px 10px;border-radius:8px;color:#334155;text-decoration:none}
+  nav.side a:hover{background:#e8edf5}
+  nav.side .grp{margin:14px 10px 4px;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mute);text-transform:uppercase}
+  main{min-width:0}
+  section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px;margin-bottom:22px}
+  h1{font-size:30px;margin:0 0 6px;letter-spacing:-.4px}
+  h2{font-size:22px;margin:0 0 4px;letter-spacing:-.2px}
+  h3{font-size:16px;margin:22px 0 8px}
+  p{margin:8px 0}
+  .lead{color:var(--mute);font-size:16px}
+  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--orange-bg);color:var(--orange-d);margin-bottom:6px}
+  .hero{background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff;border:0}
+  .hero .lead{color:#c7d2e6}
+  .hero .tag{background:rgba(255,255,255,.14);color:#fff}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff}
+  .box h4{margin:0 0 6px;font-size:14px}
+  .note,.warn,.ok,.say{border-radius:12px;padding:12px 14px;margin:14px 0;font-size:14px}
+  .note{background:var(--blue-bg);border:1px solid #bae6fd}
+  .warn{background:var(--red-bg);border:1px solid #fecdd3}
+  .ok{background:var(--green-bg);border:1px solid #a7f3d0}
+  .say{background:var(--amber-bg);border:1px solid #fde68a}
+  .note b:first-child,.warn b:first-child,.ok b:first-child,.say b:first-child{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+  .say b:first-child{color:var(--amber)} .warn b:first-child{color:var(--red)} .ok b:first-child{color:var(--green)} .note b:first-child{color:var(--blue)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);background:#f8fafc}
+  td.f{font-weight:600;white-space:nowrap}
+  .req{color:var(--orange-d);font-weight:700}
+  .pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px}
+  .p-amber{background:#fef3c7;color:#92400e}.p-sky{background:#e0f2fe;color:#075985}.p-rose{background:#ffe4e6;color:#9f1239}.p-green{background:#d1fae5;color:#065f46}.p-slate{background:#e2e8f0;color:#334155}
+  code,.k{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:#eef2f7;padding:1px 6px;border-radius:6px}
+  .btn{display:inline-block;background:var(--orange);color:#fff;font-weight:600;font-size:12.5px;padding:3px 10px;border-radius:8px}
+  .btn.o{background:#fff;color:#334155;border:1px solid #cbd5e1}
+  ol.steps{counter-reset:s;list-style:none;padding:0;margin:10px 0}
+  ol.steps>li{counter-increment:s;position:relative;padding:6px 0 6px 40px}
+  ol.steps>li::before{content:counter(s);position:absolute;left:0;top:5px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  ul{margin:6px 0;padding-left:20px}
+  li{margin:3px 0}
+  /* journey */
+  .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+  .node{flex:1 1 130px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;font-size:13px}
+  .node b{display:block;font-size:13.5px;margin-bottom:2px}
+  .node small{color:var(--mute)}
+  .node.me{border-color:var(--orange);background:var(--orange-bg)}
+  .arrow{align-self:center;color:#94a3b8;font-weight:700}
+  .stepper{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+  .stepper span{flex:1 1 110px;text-align:center;padding:8px 6px;border-radius:10px;background:var(--navy);color:#fff;font-size:12.5px;font-weight:600}
+  .stepper span i{display:block;font-style:normal;font-size:10.5px;opacity:.7;font-weight:500}
+  /* presenter-only */
+  .pres{display:none;border:2px dashed var(--orange);background:#fffaf6;border-radius:12px;padding:12px 14px;margin:14px 0;font-size:14px}
+  .pres>b:first-child{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--orange-d);margin-bottom:3px}
+  body.presenter .pres{display:block}
+  .chk{list-style:none;padding:0}
+  .chk li{padding-left:28px;position:relative}
+  .chk li::before{content:"";position:absolute;left:2px;top:5px;width:15px;height:15px;border:2px solid #94a3b8;border-radius:4px}
+  .time{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+  details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;background:#fff}
+  summary{cursor:pointer;font-weight:600}
+  @media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}nav.side{display:none}.grid2,.grid3{grid-template-columns:1fr}section{padding:20px 16px}table{display:block;overflow-x:auto}td.f{white-space:normal}}
+  @media print{.top,nav.side{display:none}.wrap{display:block;padding:0}section{break-inside:avoid-page;border:0;padding:12px 0}body{background:#fff}.pres{display:none!important}}
+</style>
+</head>
+<body>
+<div class="top">
+  <b>FLOW · Client Onboarding Training</b>
+  <span class="sp"></span>
+  <button id="pm" onclick="document.body.classList.toggle('presenter');this.classList.toggle('on')">Presenter notes: off</button>
+</div>
+
+<div class="wrap">
+<nav class="side">
+  <div class="grp">Start here</div>
+  <a href="#goal">Goal &amp; outcomes</a>
+  <a href="#agenda">Session agenda</a>
+  <a href="#prep">Before you start</a>
+  <div class="grp">Concepts</div>
+  <a href="#journey">The client journey</a>
+  <a href="#landing">Onboarding landing page</a>
+  <div class="grp">Walkthrough</div>
+  <a href="#s1">1 · Company Info</a>
+  <a href="#s2">2 · Contact Info</a>
+  <a href="#s3">3 · GSTIN Info</a>
+  <a href="#s4">4 · Billing Info</a>
+  <a href="#s5">5 · Pricing</a>
+  <a href="#s6">6 · KYC</a>
+  <div class="grp">After submit</div>
+  <a href="#approval">Approval &amp; corrections</a>
+  <a href="#resume">Resuming a client</a>
+  <div class="grp">Practice</div>
+  <a href="#mistakes">Common mistakes</a>
+  <a href="#checklist">Pre-submit checklist</a>
+  <a href="#exercises">Hands-on exercises</a>
+  <a href="#quiz">Quick quiz</a>
+  <a href="#cheat">One-page cheat sheet</a>
+</nav>
+
+<main>
+
+<section class="hero" id="top">
+  <span class="tag">Training guide · Sales Executive</span>
+  <h1>How to onboard a client in FLOW</h1>
+  <p class="lead">Client Module → <b>Client Onboarding</b>. A complete walkthrough of the six-step wizard, what each field means, what the system checks for you, and what happens after you submit.</p>
+  <p class="lead" style="font-size:13.5px">Tip for the trainer: switch on <b>Presenter notes</b> (top-right) to reveal your talking points, demo values and timings. They stay hidden for the trainees' copy and in print.</p>
+</section>
+
+<section id="goal">
+  <span class="tag">Goal</span>
+  <h2>What the team will be able to do after this session</h2>
+  <ul>
+    <li>Create a new client end-to-end without help: <b>Company → Contact → GSTIN → Billing → Pricing → KYC</b>.</li>
+    <li>Pick the right <b>Pricing type</b> (Standard vs Custom) and explain how <b>Tier</b> is decided.</li>
+    <li>Collect the right documents <i>before</i> opening the form, so nothing stalls halfway.</li>
+    <li>Find a half-finished client, resume it, and fix a <b>Correction Requested</b> client.</li>
+    <li>Explain to a client what happens after we submit: who reviews, in what order, and when they go live.</li>
+  </ul>
+  <div class="pres"><b>Opening line</b>Every client we onboard becomes a source of dockets, invoices and cash. A wrong GSTIN or a wrong volume here shows up months later as a wrong bill. The form is long on purpose. Today we learn why each field is there.</div>
+</section>
+
+<section id="agenda">
+  <span class="tag">Agenda</span>
+  <h2>Suggested 90-minute session</h2>
+  <table>
+    <tr><th>Time</th><th>Block</th><th>What you do on screen</th></tr>
+    <tr><td class="time">0–10</td><td class="f">Why &amp; journey</td><td>Show the journey diagram (this guide). Log in as a Sales Executive and open <b>Client Module</b> in the sidebar.</td></tr>
+    <tr><td class="time">10–20</td><td class="f">Landing page</td><td>Walk the two tabs: <b>Drafts</b> and <b>Client activation in progress</b>. Show the status chips.</td></tr>
+    <tr><td class="time">20–60</td><td class="f">Live walkthrough</td><td>Create one client with the sample data (below), all six steps. Pause at every “Trainer” box.</td></tr>
+    <tr><td class="time">60–70</td><td class="f">After submit</td><td>Show where the client sits, then open the <b>Wakefit</b> row to demonstrate a correction.</td></tr>
+    <tr><td class="time">70–85</td><td class="f">Hands-on</td><td>Each trainee runs Exercise 1 or 2 while you walk around / watch their shared screens.</td></tr>
+    <tr><td class="time">85–90</td><td class="f">Quiz &amp; Q&amp;A</td><td>Run the quick quiz at the end of this guide.</td></tr>
+  </table>
+</section>
+
+<section id="prep">
+  <span class="tag">Before you start</span>
+  <h2>Access &amp; documents</h2>
+  <div class="grid2">
+    <div class="box">
+      <h4>Your access (Sales Executive)</h4>
+      <ul>
+        <li><b>Can:</b> create clients in Client Onboarding, view My Clients, view Client Email Logs.</li>
+        <li><b>Cannot:</b> approve anything. Approvals belong to Sales Admin and Finance Admin.</li>
+        <li>You see <b>Client Module → Client Onboarding</b> in the sidebar. If it is missing, ask your admin to check your role in Access Management.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h4>Documents to have ready</h4>
+      <ul>
+        <li><b>PAN card</b> of the legal entity (number + file)</li>
+        <li><b>GST certificate</b> for every GSTIN (number + registered address)</li>
+        <li><b>Signed contract / rate card</b> (at least one billing document is mandatory)</li>
+        <li>MSME / Udyam certificate, TAN, SAC/HSN, if applicable</li>
+        <li>Cheque / Aadhaar / EIC etc. only if listed as KYC for this client</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Details to collect from the client</h3>
+  <ul>
+    <li>Group name and exact legal entity name (as on PAN and GST)</li>
+    <li>Contract start / end dates, billing period, credit limit</li>
+    <li><b>Monthly volume expectation in kg</b>, and the CFT→kg factor for Air and Surface</li>
+    <li>POC name, mobile, email; ops email and finance email if different</li>
+    <li>Whether payment is centralised, and whether a security deposit applies</li>
+    <li>Negotiated pricing: standard list, a flat discount, or a custom region/lane price</li>
+  </ul>
+  <div class="note"><b>Rule of thumb</b>Collect everything first, then open the form. The form blocks you from moving ahead with missing mandatory fields, so a missing document means a stalled client.</div>
+</section>
+
+<section id="journey">
+  <span class="tag">Concept</span>
+  <h2>The client journey, end to end</h2>
+  <div class="flow">
+    <div class="node me"><b>1 · You build</b><small>Wizard steps 1–4 → <i>Confirm &amp; Create Client</i></small></div><span class="arrow">→</span>
+    <div class="node me"><b>2 · You price</b><small>Step 5 → status <span class="pill p-amber">Tier Pricing Pending</span> until done</small></div><span class="arrow">→</span>
+    <div class="node me"><b>3 · You do KYC</b><small>Step 6 → status <span class="pill p-sky">KYC Pending</span> until submitted</small></div><span class="arrow">→</span>
+    <div class="node"><b>4 · Sales Admin</b><small><span class="pill p-amber">Pending Sales Approval</span> checks identity, GSTIN, KYC, then pricing</small></div><span class="arrow">→</span>
+    <div class="node"><b>5 · Finance Admin</b><small><span class="pill p-sky">Pending Finance Approval</span> checks pricing and activates</small></div><span class="arrow">→</span>
+    <div class="node" style="border-color:var(--green);background:var(--green-bg)"><b>6 · Active</b><small>Client appears in <b>My Clients</b>, ready to book against</small></div>
+  </div>
+  <div class="note"><b>Orange boxes are yours.</b>From step 4 onward the client is out of your hands. The only way it comes back to you is a <span class="pill p-rose">Correction Requested</span> with a comment.</div>
+  <div class="pres"><b>Say this</b>“The client record exists from the moment you click Confirm &amp; Create. But it is not live. It is only live when Finance activates it. Until then no dockets can be booked.”</div>
+</section>
+
+<section id="landing">
+  <span class="tag">Screen 1</span>
+  <h2>Client Onboarding landing page</h2>
+  <p>Path: <b>Client Module → Client Onboarding</b> (<code>/client-module/onboarding</code>).</p>
+  <table>
+    <tr><th>Element</th><th>What it does</th></tr>
+    <tr><td class="f"><span class="btn">+ Create new client</span></td><td>Opens the six-step wizard on step 1.</td></tr>
+    <tr><td class="f">Drafts tab</td><td>Clients you started but have not yet confirmed. Shows last-edited time and the step you stopped at. <b>Resume</b> reopens the wizard. Search by client name.</td></tr>
+    <tr><td class="f">Client activation in progress tab</td><td>Everything after “Confirm &amp; Create Client”: waiting on you, or waiting on an approver. Search by client or owner, filter by status.</td></tr>
+  </table>
+  <h3>Status chips on the “in progress” tab</h3>
+  <table>
+    <tr><th>Status</th><th>Meaning</th><th>Who acts</th><th>Click opens</th></tr>
+    <tr><td><span class="pill p-amber">Tier Pricing Pending</span></td><td>Client created, pricing not yet confirmed</td><td>You</td><td>Step 5 · Pricing</td></tr>
+    <tr><td><span class="pill p-sky">KYC Pending</span></td><td>Pricing done, documents not yet submitted</td><td>You</td><td>Step 6 · KYC</td></tr>
+    <tr><td><span class="pill p-rose">Correction Requested</span></td><td>Sales Admin or Finance Admin sent it back. Their comment shows in red under the name</td><td>You</td><td>Step 1 · Company Info</td></tr>
+    <tr><td><span class="pill p-amber">Pending Sales Approval</span></td><td>Submitted, Sales Admin reviewing</td><td>Sales Admin</td><td>Not clickable</td></tr>
+    <tr><td><span class="pill p-sky">Pending Finance Approval</span></td><td>Sales Admin cleared it, Finance reviewing pricing</td><td>Finance Admin</td><td>Not clickable</td></tr>
+  </table>
+  <div class="pres"><b>Demo</b>Flip between both tabs. Point out that “Save as draft” keeps early work. Show that a row waiting for approval has no arrow, so there is nothing to click. <b>Prototype note:</b> the two Drafts shown (Bewakoof, Zepto) are sample entries.</div>
+</section>
+
+<!-- ============== WIZARD ============== -->
+<section id="wizard-intro">
+  <span class="tag">Walkthrough</span>
+  <h2>The wizard: how it behaves</h2>
+  <div class="stepper"><span>1<i>Company Info</i></span><span>2<i>Contact Info</i></span><span>3<i>GSTIN Info</i></span><span>4<i>Billing Info</i></span><span>5<i>Pricing</i></span><span>6<i>KYC</i></span></div>
+  <ul>
+    <li><span class="req">*</span> marks a mandatory field. The orange <span class="btn">Next</span> button stays <b>grey and disabled</b> until every mandatory field on that step is filled.</li>
+    <li>The stepper at the top turns green for completed steps. You can click a <b>completed</b> step to go back and edit. You cannot jump forward.</li>
+    <li><span class="btn o">Previous</span> goes back one step. <span class="btn o">Save as draft</span> returns to the landing page.</li>
+    <li>Fields that can be worked out by the system are filled for you: city/state from pincode, organisation type from PAN, customer code, GSTIN prefix, tier. Check them, do not retype them.</li>
+    <li>Red hints are blocking or warning messages. Read them before asking for help.</li>
+  </ul>
+</section>
+
+<section id="s1">
+  <span class="tag">Step 1 of 6</span>
+  <h2>Company Info</h2>
+  <p class="lead">Legal identity used on the LR, invoice and e-way bill.</p>
+  <table>
+    <tr><th>Field</th><th>How to fill</th><th>Notes</th></tr>
+    <tr><td class="f">Customer group <span class="req">*</span></td><td>Search and <b>select</b> an existing group, or type a new name.</td><td><b>Fill this first.</b> Every other field stays locked until you do. Hint shows <i>“New group — will be created”</i> if it is not an existing group.</td></tr>
+    <tr><td class="f">Legal entity name <span class="req">*</span></td><td>Exact name as on PAN/GST.</td><td>Suggestions show only entities under the chosen group. If it already exists you get a red <i>“Already onboarded under …”</i> and <b>Next is blocked</b>. Go to My Clients or Drafts instead.</td></tr>
+    <tr><td class="f">Trade name</td><td>Brand name, if different.</td><td>This is the name shown in lists. If blank, the legal name is used.</td></tr>
+    <tr><td class="f">PAN card number <span class="req">*</span></td><td>10 characters, e.g. <code>AAACD1234E</code></td><td>Auto-uppercases. The 4th character tells the system the organisation type, shown under the field (C = Company, P = Individual/Proprietorship, F = Partnership Firm, H = HUF, T = Trust …).</td></tr>
+    <tr><td class="f">Customer Type <span class="req">*</span></td><td>AIC / MSME / RETAIL / CAGENT / GOVT</td><td>Business classification, picked by hand. Separate from organisation type.</td></tr>
+    <tr><td class="f">Customer payment type <span class="req">*</span></td><td>Credit (CR), Prepaid (PC), Cash (CA), Prepaid Franchisee Commission (PF)</td><td>Default is Credit Customer. It becomes part of the customer code.</td></tr>
+    <tr><td class="f">Customer code</td><td>Read-only</td><td>Generated as <code>{Group 2 letters}-{Entity 2 letters}-{Payment code}-001</code>. Example: group <i>Nykaa</i>, entity <i>FSN E-Commerce</i>, credit → <code>NY-FS-CR-001</code>. Printed on dockets as the client code.</td></tr>
+    <tr><td class="f">Registered address <span class="req">*</span></td><td>Building, street, area.</td><td>Must match the address on the GST certificate (Sales Admin cross-checks it).</td></tr>
+    <tr><td class="f">Pincode <span class="req">*</span></td><td>6 digits.</td><td>Looks up and fills <b>City</b> and <b>State</b>. If you edit city/state manually, your edit is respected.</td></tr>
+    <tr><td class="f">City / State / Country <span class="req">*</span></td><td>Auto-filled; correct if wrong.</td><td>Country is India.</td></tr>
+    <tr><td class="f">SAC, HSN, TAN, UDYAM</td><td>Only if applicable.</td><td>UDYAM only for MSME-registered clients.</td></tr>
+  </table>
+  <div class="warn"><b>Watch out</b>A typo in the group name does <u>not</u> error. It silently creates a <i>new group</i>. Always pick from the dropdown when the group already exists. Duplicate groups are painful to merge later.</div>
+  <div class="note"><b>Demo environment</b>Pincode lookup knows only 15 sample pincodes, for example <code>400001</code> (Mumbai), <code>411001</code> (Pune), <code>110001</code> (New Delhi), <code>560001</code> (Bengaluru). For any other pincode the hint says “not recognised” and you type city and state yourself.</div>
+  <div class="pres"><b>Trainer</b>Type “Nyk” in group and show the dropdown. Choose Nykaa, then type the legal name <i>FSN E-Commerce Ventures Ltd</i> to trigger the duplicate warning. Clear it, then continue with the sample client. Point at the customer code building itself as you change payment type.</div>
+</section>
+
+<section id="s2">
+  <span class="tag">Step 2 of 6</span>
+  <h2>Contact Info</h2>
+  <table>
+    <tr><th>Field</th><th>How to fill</th><th>Notes</th></tr>
+    <tr><td class="f">Client POC Name <span class="req">*</span></td><td>Person we talk to day to day.</td><td></td></tr>
+    <tr><td class="f">POC Mobile <span class="req">*</span></td><td>10-digit number, country code <b>+91</b>.</td><td>Operational calls and OTPs go here.</td></tr>
+    <tr><td class="f">POC Email <span class="req">*</span></td><td>Working email.</td><td>Dispatch / ops communication.</td></tr>
+    <tr><td class="f">Sales Person <span class="req">*</span></td><td>Pre-filled with <b>your</b> name. Change only if another LT employee owns the account.</td><td>This is the account owner shown to approvers.</td></tr>
+    <tr><td class="f">Ops Email</td><td>Optional.</td><td>Shared ops inbox.</td></tr>
+    <tr><td class="f">Finance Email</td><td>Optional.</td><td>Where invoices and statements should go.</td></tr>
+  </table>
+  <div class="say"><b>Say this</b>Ask for ops and finance emails even though they are optional. Invoices going to the wrong person is the number one cause of delayed payment.</div>
+</section>
+
+<section id="s3">
+  <span class="tag">Step 3 of 6</span>
+  <h2>GSTIN Info</h2>
+  <p class="lead">A pan-India shipper often holds one GSTIN per state. Add one row per registration.</p>
+  <ol class="steps">
+    <li>The grey box at the top shows <b>PAN number and legal entity</b> (carried from step 1, read-only). Upload the <b>PAN document</b> here. It is reused in KYC later, so you will not upload it twice.</li>
+    <li>If the client has no GST, tick <b>“Client does not have any GSTIN”</b>. The GSTIN rows disappear and the step is complete.</li>
+    <li>In <b>GSTIN 1</b>, pick the <b>State</b> first. The system then fills the first 12 characters of the GSTIN for you (<code>state code + PAN</code>). You only type the <b>last 3</b> characters, for example <code>1Z5</code>.</li>
+    <li>Enter the registered address, <b>Pincode</b> (fills City), and upload the GST certificate for that row.</li>
+    <li>Use <span class="btn o">+ Add GSTIN</span> for each extra state registration. Extra rows can be removed with <b>Remove</b>; row 1 cannot.</li>
+  </ol>
+  <table>
+    <tr><th>Example</th><th>Value</th></tr>
+    <tr><td>State picked</td><td>Maharashtra (GST code <code>27</code>)</td></tr>
+    <tr><td>PAN from step 1</td><td><code>AAACD1234E</code></td></tr>
+    <tr><td>System fills</td><td><code>27AAACD1234E</code></td></tr>
+    <tr><td>You type</td><td><code>1Z5</code> → full GSTIN <code>27AAACD1234E1Z5</code></td></tr>
+  </table>
+  <div class="warn"><b>Watch out</b>If the pincode belongs to a different state than the GSTIN state, the City field turns red: <i>“This pincode is in X, not Y — check the address.”</i> This usually means a wrong state or a wrong address. Fix it now. Sales Admin will send it back otherwise (this exact case is the sample correction on the Wakefit row).</div>
+  <div class="pres"><b>Trainer</b>Demonstrate the mismatch deliberately: state Maharashtra with pincode 110001. Show the red hint, then correct it. Also show that changing the PAN on step 1 changes the prefix here, and why that is a good safeguard.</div>
+</section>
+
+<section id="s4">
+  <span class="tag">Step 4 of 6</span>
+  <h2>Billing Info</h2>
+  <p class="lead">Contract and commercial terms. This step ends with <span class="btn">Confirm &amp; Create Client</span>.</p>
+  <table>
+    <tr><th>Field</th><th>How to fill</th><th>Notes</th></tr>
+    <tr><td class="f">Contract duration <span class="req">*</span></td><td>Click, then pick <b>From</b> and <b>To</b> dates, then <b>Done</b>.</td><td>The end date cannot be before the start date.</td></tr>
+    <tr><td class="f">Contract Submission Date <span class="req">*</span></td><td>Defaults to today.</td><td>Date the contract was finalised. Change only for backdated or postdated contracts.</td></tr>
+    <tr><td class="f">Billing period <span class="req">*</span></td><td>Immediate / Weekly / Fortnightly / Monthly</td><td>Default is Fortnightly. Match the contract.</td></tr>
+    <tr><td class="f">Bill print format <span class="req">*</span></td><td>7-Arrow / Format-1 / Format-2</td><td>Default 7-Arrow.</td></tr>
+    <tr><td class="f">Maximum credit limit (₹) <span class="req">*</span></td><td>Number in rupees.</td><td>Guardrail for credit customers.</td></tr>
+    <tr><td class="f">Monthly Vol. Expectation <span class="req">*</span></td><td>Number, with unit Kg or CFT.</td><td><b>Decides the tier</b> (see Pricing). <b>Enter in kg.</b> See the warning below.</td></tr>
+    <tr><td class="f">CFT to KG conversion <span class="req">*</span></td><td>Two rows: <b>Air</b> and <b>Surface</b>. Fill “1 CFT = ? Kg” for both.</td><td>Volumetric factor used for chargeable weight. Both are mandatory. Different factors for Air and Surface are normal.</td></tr>
+    <tr><td class="f">Upload documents <span class="req">*</span></td><td>Three slots: Rate Card, Contract, Other Communication.</td><td><b>At least one</b> must be uploaded. A green tick shows the slot is filled; <b>Remove</b> clears it.</td></tr>
+    <tr><td class="f">Copy rates from existing client</td><td>Greyed out.</td><td>Not available yet. Do not mention it to clients as a feature.</td></tr>
+    <tr><td class="f">Is centralised payment</td><td>Toggle on if one location pays for all.</td><td>Reveals <b>Billing state → city → branch</b>, all mandatory once toggled on. Each dropdown unlocks the next.</td></tr>
+    <tr><td class="f">Security deposit required</td><td>Toggle on, enter amount.</td><td>Then choose <b>Paid: Yes/No</b>. Yes asks for payment date, type (Cheque / NEFT-RTGS / UPI / Cash / Demand Draft) and reference no. No means it shows as pending.</td></tr>
+    <tr><td class="f">Exemptions</td><td>Tax exemption, Fuel surcharge exemption toggles.</td><td>Only when the contract says so. Approvers will check against the contract copy.</td></tr>
+  </table>
+  <div class="warn"><b>Volume is in kg, and the unit dropdown does not convert</b>The tier is calculated from the number you type <i>as kg</i>, divided by 1,000 to get tonnes. Typing 500 with unit “CFT” is still treated as 500 kg. So always convert to kg first. Example: 150 tonnes per month = <code>150000</code> kg.</div>
+  <div class="ok"><b>What happens when you click Confirm &amp; Create Client</b>A box says <i>“Client Created Successfully — Add Pricing &amp; Do KYC to activate it.”</i> Click <b>Continue to Pricing</b>. The client leaves Drafts and now appears under <b>Client activation in progress</b> as Tier Pricing Pending.</div>
+  <div class="pres"><b>Trainer</b>Do the volume example live: type 50000 and watch tier on the next step show Bronze, then go back and type 150000 to get Silver. This sticks better than any explanation. Remind them to ask clients for the CFT factor separately for Air and Surface.</div>
+</section>
+
+<section id="s5">
+  <span class="tag">Step 5 of 6</span>
+  <h2>Pricing</h2>
+  <p class="lead">Tier is fixed by volume. Standard uses the list rate, Custom applies a discount or the client's own region pricing.</p>
+
+  <h3>5a · Tier (automatic, read-only)</h3>
+  <table>
+    <tr><th>Monthly volume</th><th>Kg equivalent</th><th>Tier</th><th>Suggested discount</th></tr>
+    <tr><td>Below 100 tonne</td><td>under 100,000 kg</td><td>Bronze</td><td>0%</td></tr>
+    <tr><td>100 – 999 tonne</td><td>100,000 – 999,999 kg</td><td>Silver</td><td>5%</td></tr>
+    <tr><td>1,000 – 9,999 tonne</td><td>1,000,000 – 9,999,999 kg</td><td>Gold</td><td>10%</td></tr>
+    <tr><td>10,000+ tonne</td><td>10,000,000+ kg</td><td>Platinum</td><td>15%</td></tr>
+  </table>
+  <p>You cannot choose the tier. If it looks wrong, go back to step 4 and fix the volume. Hover the ⓘ next to “Tier” to show this table to a client.</p>
+
+  <h3>5b · Pricing type</h3>
+  <div class="grid2">
+    <div class="box">
+      <h4>Standard</h4>
+      <ul>
+        <li>The fixed list rate card, <b>same for every client</b>, no discount.</li>
+        <li>Use <span class="btn o">View standard pricing</span> to show the zone × zone ₹/kg matrix (chargeable weight, origin row → destination column).</li>
+        <li><b>Region Definition</b> button shows which pincode belongs to which zone.</li>
+        <li>You cannot edit rates here. Changes to the list rate are made only in Client Pricing Configuration.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h4>Custom</h4>
+      <p style="margin:0 0 4px">Then choose <b>Region Definition</b>:</p>
+      <ul>
+        <li><b>Standard regions → Flat Discount on standard:</b> type a % off the list rate. It is prefilled with the tier suggestion; you may type any number. Tick <b>Require cell level changes</b> to override individual cells in the matrix.</li>
+        <li><b>Custom regions → Define Client Region &amp; Pricing:</b> build the client's own regions and lane prices (below).</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>5c · Custom region builder (only when Region Definition = Custom)</h3>
+  <ol class="steps">
+    <li>Click <span class="btn">Define Client Region &amp; Pricing</span>. Choose a start: <b>Start from Standard regions</b> (13 regions cloned, edit from there), <b>Start from scratch</b>, or <b>Pull existing mapping</b> (copy of a saved template, safe to edit).</li>
+    <li>In the left list pick a region, rename it, and tick the cities that belong to it. <b>A city can sit in only one region</b>; ticking it elsewhere moves it. Cities in another region appear greyed with that region's name.</li>
+    <li>Set the <b>Default rate for unspecified lanes (₹/kg)</b>. It is used for any lane you do not price and for unmapped cities. An amber note counts unmapped cities.</li>
+    <li>In the <b>Lane pricing</b> grid type a value only where the negotiated price differs from the default. Blank = default rate.</li>
+    <li>Click <b>Done</b>. The summary grid shows negotiated lanes in orange and default lanes in grey.</li>
+  </ol>
+
+  <h3>5d · ODA list (mandatory choice)</h3>
+  <p>ODA = Out of Delivery Area. Every new client starts with a copy of the shared <b>Default ODA List</b> (with its rates). You can add or remove pincodes in this client's copy without touching the default. If the client has no ODA, tick <b>No ODA for this client</b>. One of the two is required.</p>
+
+  <h3>5e · Additional charges (mandatory choice)</h3>
+  <p>Tap a charge button to add it: Docket Charges, Exception Charges, FOV: Owner Risk, FSC (Fuel Surcharge), ESS (Emergency Situation Surcharge), Appointment, Handling, Minimum Freight and others from the master. Each loads its default value (hover to see it; for example Docket Charges ₹50 per AWB, FSC 5% on basic freight). For this client you may switch the <b>Rule</b> type or edit the numbers. If none apply, tick <b>No additional charges for this client</b>.</p>
+  <div class="warn"><b>Watch out</b>Neither ODA nor Additional Charges can be left blank. The form forces an explicit decision, so “No ODA” or “No additional charges” must be ticked if they do not apply, otherwise Next stays disabled.</div>
+  <div class="say"><b>Say this</b>Standard means “everyone's price”. The moment a client has a negotiated discount or their own lanes, it is Custom. Whatever you choose here is what Sales Admin and Finance will verify against the signed contract.</div>
+  <div class="pres"><b>Trainer</b>Walk through all three paths in 6 minutes: (1) Standard → View standard pricing; (2) Custom + Standard regions → show suggested % and then type 12; (3) Custom + Custom regions → Start from Standard regions, move one city, price one lane. Finish with No ODA ticked and one additional charge edited. Click Next: the status chip moves to <b>KYC Pending</b>.</div>
+</section>
+
+<section id="s6">
+  <span class="tag">Step 6 of 6</span>
+  <h2>KYC upload</h2>
+  <p>Add every proof document this client needs on file. <b>All listed rows must have a file</b> before you can submit.</p>
+  <ul>
+    <li>Two rows are pre-listed: <b>PAN Card</b> and <b>GST Certificate</b>. PAN shows <i>“already uploaded on GSTIN Info”</i> if you uploaded it earlier.</li>
+    <li>Choose a <b>Document type</b> per row: AADHAR Card (Front), AADHAR Card (Back), EIC Certificate, GST Certificate, MSME Certificate, PAN Card, Post Dated Check, Signed Contract.</li>
+    <li><span class="btn o">+ Add document</span> adds a row. <b>Remove</b> deletes a row that does not apply (for example GST Certificate for a client with no GSTIN). Do not leave an empty row, because it blocks submission.</li>
+    <li>Click <span class="btn">Submit for activation</span>. A message says <i>“Client submitted for Approval”</i> and you return to the landing page on the <b>Client activation in progress</b> tab.</li>
+  </ul>
+  <div class="ok"><b>Done on your side</b>The client now shows as <span class="pill p-amber">Pending Sales Approval</span>. You cannot edit it any more unless it comes back as a correction.</div>
+  <div class="pres"><b>Trainer</b>Upload any small file for each row in the demo. Then remove the GST Certificate row to show how a no-GSTIN client is handled. Stress the “remove, don't leave empty” rule.</div>
+</section>
+
+<section id="approval">
+  <span class="tag">After submit</span>
+  <h2>Approval and corrections</h2>
+  <div class="grid2">
+    <div class="box">
+      <h4>Stage 1 · Sales Admin</h4>
+      <ul>
+        <li>Reviews company, contact, GSTIN, billing and KYC completeness.</li>
+        <li>Approves onboarding details, then reviews pricing and sends it on.</li>
+        <li>Also owns <b>Client Configuration</b> for the client afterwards.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h4>Stage 2 · Finance Admin</h4>
+      <ul>
+        <li>Reviews the zone matrix and additional charges.</li>
+        <li>Approves pricing and <b>activates</b> the client.</li>
+        <li>The client then moves to <b>My Clients</b>.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>When a reviewer sends it back</h3>
+  <ol class="steps">
+    <li>The client returns to <b>Client activation in progress</b> as <span class="pill p-rose">Correction Requested</span>, with the reviewer's comment in red under the name.</li>
+    <li>Click the row. The wizard opens at <b>step 1</b> with a red banner: <i>“Correction requested by Sales Admin”</i> and the comment.</li>
+    <li>Fix the flagged details (any step, not just one field), then go through to <b>Submit for activation</b> again.</li>
+    <li>The client re-enters the queue and the loop repeats until approved.</li>
+  </ol>
+  <div class="note"><b>Example comment</b>“GSTIN address doesn't match the registered address on Company Info — please re-check both.” Fix: make the step 1 address and the step 3 GSTIN address consistent with the GST certificate.</div>
+  <div class="pres"><b>Trainer</b>Click the <b>Wakefit Innovations</b> row (Correction Requested). Show the banner. Do not need to complete it; just prove the loop. If asked how approvers see it, mention the Client Approvals screen is theirs, not the Sales Executive's.</div>
+</section>
+
+<section id="resume">
+  <span class="tag">Tips</span>
+  <h2>Resuming and finding clients</h2>
+  <table>
+    <tr><th>Situation</th><th>Where to look</th><th>What happens on click</th></tr>
+    <tr><td>I closed the form before Confirm &amp; Create</td><td>Drafts tab → <b>Resume</b></td><td>Reopens the wizard</td></tr>
+    <tr><td>I created it but did not finish pricing</td><td>In progress → <b>Tier Pricing Pending</b></td><td>Opens step 5</td></tr>
+    <tr><td>Pricing done, documents pending</td><td>In progress → <b>KYC Pending</b></td><td>Opens step 6</td></tr>
+    <tr><td>Sent back by approver</td><td>In progress → <b>Correction Requested</b></td><td>Opens step 1 with the comment</td></tr>
+    <tr><td>Waiting for approval</td><td>In progress → Pending … Approval</td><td>Nothing to do. Follow up with the approver.</td></tr>
+    <tr><td>Is it already a client?</td><td>Client Module → <b>My Clients</b></td><td>List of active clients</td></tr>
+  </table>
+</section>
+
+<section id="mistakes">
+  <span class="tag">Quality</span>
+  <h2>Common mistakes and how to avoid them</h2>
+  <table>
+    <tr><th>Mistake</th><th>What goes wrong</th><th>Do this instead</th></tr>
+    <tr><td>Typing the group name instead of selecting</td><td>A duplicate group is created</td><td>Search and pick from the dropdown</td></tr>
+    <tr><td>Creating a client that already exists</td><td>Blocked with “Already onboarded under…”</td><td>Check My Clients and Drafts first</td></tr>
+    <tr><td>Volume entered in tonnes or CFT</td><td>Wrong tier, wrong suggested discount</td><td>Convert to kg (1 tonne = 1,000 kg)</td></tr>
+    <tr><td>Wrong state selected for GSTIN</td><td>Wrong GSTIN prefix; pincode mismatch warning</td><td>Pick the state on the GST certificate</td></tr>
+    <tr><td>Step 1 and GSTIN addresses differ</td><td>Correction Requested</td><td>Copy from the certificate</td></tr>
+    <tr><td>Choosing Standard for a negotiated client</td><td>Finance rejects pricing</td><td>Use Custom and match the contract</td></tr>
+    <tr><td>Leaving ODA / Additional Charges untouched</td><td>Next stays disabled</td><td>Select, or tick “No ODA” / “No additional charges”</td></tr>
+    <tr><td>Empty KYC row left in place</td><td>Cannot submit</td><td>Upload, or Remove the row</td></tr>
+    <tr><td>Forgetting Air and Surface CFT factors</td><td>Step 4 cannot be completed</td><td>Collect both from the client up front</td></tr>
+  </table>
+</section>
+
+<section id="checklist">
+  <span class="tag">Checklist</span>
+  <h2>Before you click “Submit for activation”</h2>
+  <ul class="chk">
+    <li>Group selected from dropdown (or confirmed genuinely new)</li>
+    <li>Legal name, PAN and address exactly match PAN and GST documents</li>
+    <li>Customer type and payment type are right (they drive the customer code)</li>
+    <li>POC, ops and finance emails captured; sales person is the true account owner</li>
+    <li>One GSTIN row per state registration; state, pincode and address are consistent</li>
+    <li>Contract dates, billing period, credit limit match the signed contract</li>
+    <li>Volume is in <b>kg</b>; Air and Surface CFT factors filled</li>
+    <li>Rate card / contract uploaded; centralised payment and deposit set correctly</li>
+    <li>Pricing type matches the negotiated deal; ODA and additional charges consciously chosen</li>
+    <li>KYC rows all uploaded; non-applicable rows removed</li>
+  </ul>
+</section>
+
+<section id="exercises">
+  <span class="tag">Hands-on</span>
+  <h2>Practice exercises</h2>
+  <p>Use these sample values in the demo environment so everyone gets the same result.</p>
+  <div class="box">
+    <h4>Sample client data</h4>
+    <table>
+      <tr><td class="f">Group / legal / trade</td><td>Sunrise Foods (new) / Sunrise Foods Pvt Ltd / Sunrise Foods</td></tr>
+      <tr><td class="f">PAN</td><td><code>AAACS1234F</code> (4th letter C → Company)</td></tr>
+      <tr><td class="f">Customer / payment type</td><td>MSME · Credit Customer</td></tr>
+      <tr><td class="f">Address</td><td>12 Andheri East, Mumbai · pincode <code>400001</code> · Maharashtra</td></tr>
+      <tr><td class="f">Contact</td><td>Any name, 9999999999, any email</td></tr>
+      <tr><td class="f">GSTIN</td><td>State Maharashtra → prefix <code>27AAACS1234F</code> + <code>1Z5</code></td></tr>
+      <tr><td class="f">Billing</td><td>1 year from today, Fortnightly, credit ₹500000, volume <code>150000</code> kg, Air 5, Surface 6, upload one rate card</td></tr>
+    </table>
+  </div>
+  <h3>Exercise 1 · Standard client (15 min)</h3>
+  <p>Complete all six steps with Standard pricing, “No ODA”, one additional charge (Docket Charges). Expected: tier <b>Silver</b>, status ends at <b>Pending Sales Approval</b>.</p>
+  <h3>Exercise 2 · Custom client (15 min)</h3>
+  <p>Repeat with a new group name. Choose Custom → Standard regions and set 8% discount. Expected: matrix shows “At 8% discount”, and the suggestion hint reads “Suggested 5% for Silver”.</p>
+  <h3>Exercise 3 · Duplicate check (3 min)</h3>
+  <p>Select group <b>Nykaa</b> and type legal entity <b>FSN E-Commerce Ventures Ltd</b>. Expected: red warning, Next disabled.</p>
+  <h3>Exercise 4 · Resume and fix (5 min)</h3>
+  <p>Open the <b>Wakefit Innovations</b> correction row, read the banner, and describe what you would check. Then open <b>Purplle</b> (Tier Pricing Pending) and note that it lands on step 5.</p>
+  <h3>Exercise 5 · Stretch (optional)</h3>
+  <p>Add a second GSTIN for Karnataka (pincode <code>560001</code>), choose <b>Custom regions → Start from scratch</b>, build two regions and price one lane.</p>
+  <div class="pres"><b>Trainer</b>Ask trainees to share their screens one by one for the final step. The usual stumbles: forgetting the unit on volume, leaving ODA untouched, and not scrolling to the CFT section on step 4.</div>
+</section>
+
+<section id="quiz">
+  <span class="tag">Quiz</span>
+  <h2>Quick check (answers are collapsed)</h2>
+  <details><summary>1. A client expects 60 tonnes a month. What do you type, and which tier results?</summary><p><code>60000</code> in kg. That is 60 tonne, below 100, so <b>Bronze</b>.</p></details>
+  <details><summary>2. Next is greyed out on step 5 even though pricing looks done. Why?</summary><p>ODA and Additional Charges both need an explicit choice: select something, or tick “No ODA for this client” / “No additional charges for this client”.</p></details>
+  <details><summary>3. You typed “Nyakaa” as the group. What happens?</summary><p>A new group called “Nyakaa” is created. Select the existing group from the dropdown instead.</p></details>
+  <details><summary>4. A client has no GST. How do you complete step 3 and KYC?</summary><p>Tick “Client does not have any GSTIN” on step 3. On KYC, Remove the GST Certificate row, or it will block submission.</p></details>
+  <details><summary>5. Who activates the client, and where does it appear afterwards?</summary><p>Finance Admin, after Sales Admin has approved onboarding and pricing. It then appears in <b>My Clients</b>.</p></details>
+  <details><summary>6. A client shows “Correction Requested”. Where does the wizard open and what do you see?</summary><p>Step 1 (Company Info), with a red banner showing the approver's comment.</p></details>
+  <details><summary>7. Where do you change the standard rate card itself?</summary><p>Not in onboarding. Only in Client Pricing Configuration. Per-client changes use Custom pricing.</p></details>
+</section>
+
+<section id="cheat">
+  <span class="tag">Cheat sheet</span>
+  <h2>One page to keep open</h2>
+  <div class="grid3">
+    <div class="box"><h4>The 6 steps</h4><ol style="margin:0;padding-left:18px"><li>Company Info</li><li>Contact Info</li><li>GSTIN Info</li><li>Billing Info → <i>Create</i></li><li>Pricing</li><li>KYC → <i>Submit</i></li></ol></div>
+    <div class="box"><h4>Auto-filled for you</h4><ul style="margin:0;padding-left:18px"><li>City, State ← pincode</li><li>Org type ← PAN 4th letter</li><li>Customer code</li><li>GSTIN first 12 characters</li><li>Tier ← volume in kg</li></ul></div>
+    <div class="box"><h4>Must choose explicitly</h4><ul style="margin:0;padding-left:18px"><li>Pricing type</li><li>ODA or “No ODA”</li><li>Additional charges or “None”</li><li>CFT factor: Air and Surface</li><li>≥1 billing document</li></ul></div>
+  </div>
+  <table>
+    <tr><th>Tier</th><th>Monthly volume</th><th>Suggested discount</th></tr>
+    <tr><td>Bronze</td><td>&lt; 100 t</td><td>0%</td></tr>
+    <tr><td>Silver</td><td>100–999 t</td><td>5%</td></tr>
+    <tr><td>Gold</td><td>1,000–9,999 t</td><td>10%</td></tr>
+    <tr><td>Platinum</td><td>10,000+ t</td><td>15%</td></tr>
+  </table>
+  <p style="color:var(--mute);font-size:13px">Need help? Ask your Sales Admin for approvals and corrections, or the product team for access issues.</p>
+</section>
+
+</main>
+</div>
+<script>
+  var b=document.getElementById('pm');
+  b.addEventListener('click',function(){b.textContent='Presenter notes: '+(document.body.classList.contains('presenter')?'on':'off')});
+</script>
+</body>
+</html>
