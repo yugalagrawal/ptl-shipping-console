@@ -315,14 +315,7 @@ export const CLIENT_CONFIG_TABS = [
         title: 'Docket Settings',
         icon: 'invoice',
         fieldIds: ['docket-series', 'pricing-on-docket', 'docket-payment-term', 'docket-risk-cover', 'docket-pod-type', 'docket-gst-payable-by'],
-        rows: [['docket-series', 'pricing-on-docket'], ['docket-payment-term', 'docket-risk-cover', 'docket-pod-type', 'docket-gst-payable-by']],
-      },
-      {
-        title: 'Pricing Conditions',
-        icon: 'calculator',
-        layout: 'conditions', // listed like the docket's pricing panel; Others expands into its own charges
-        fieldIds: ['pc-exception', 'pc-fov', 'pc-fsc', 'pc-ess', 'pc-handling'],
-        othersFieldIds: PRICING_CONDITION_OTHERS,
+        rows: [['docket-series', 'pricing-on-docket', 'docket-payment-term'], ['docket-risk-cover', 'docket-pod-type', 'docket-gst-payable-by']],
       },
       // Not built yet — the card keeps its dropdowns (dimmed, read-only) under a "Yet to be built" tag.
       {
@@ -334,50 +327,9 @@ export const CLIENT_CONFIG_TABS = [
     ],
   },
   {
-    id: 'packaging-handling',
-    label: 'Packaging & Handling',
-    cards: [
-      {
-        title: 'Pack Identification & Labeling',
-        icon: 'tag',
-        fieldIds: [
-          'customer-box-id',
-          'avg-packs-per-docket',
-          'pack-sticker-carry-print-process',
-          'pack-sticker-stick-process',
-          'pack-sticker-scan-process',
-          'pack-sticker-map-process',
-        ],
-      },
-      { title: 'Dimensions & Weight', icon: 'calculator', fieldIds: ['box-size-standardization', 'pack-lbh-data', 'pack-actual-weight-gross'] },
-      {
-        title: 'Handover & Documentation',
-        icon: 'approve',
-        fieldIds: ['lot-handover-sorted-or-mixed', 'box-handover-count', 'consignor-document-handover'],
-      },
-    ],
-  },
-  {
-    id: 'pickup-vehicle-site',
-    label: 'Pickup, Vehicle & Site',
-    cards: [
-      {
-        title: 'Pickup Schedule & Checks',
-        icon: 'route',
-        fieldIds: ['pickup-frequency', 'pickup-check-requirement', 'pickup-confirmation-mode', 'handover-takeover-point'],
-      },
-      { title: 'Load & Manpower', icon: 'truck', fieldIds: ['each-pickup-load-estimate', 'additional-handling-manpower', 'additional-assets-required'] },
-      {
-        title: 'Vehicle & Site Security',
-        icon: 'shield',
-        fieldIds: ['pickup-vehicle-type', 'site-truck-cargo-restrictions', 'site-truck-inout-gate-pass', 'post-pickup-truck-lock'],
-      },
-    ],
-  },
-  {
-    id: 'pricing-configurations',
-    label: 'Pricing Configurations',
-    cards: [],
+    id: 'pricing-settings',
+    label: 'Pricing Settings',
+    cards: [], // coming soon — the page shows a preview; Pricing Conditions' fields are defined above for when it's built
   },
 ]
 
@@ -401,6 +353,11 @@ export function getClientConfigValues(clientId) {
   return { ...defaultClientConfigValues(), ...(CLIENT_CONFIG_STORE[clientId] ?? {}) }
 }
 
+// When each client's configuration was last saved (ms) — lets the list show "Last updated".
+const CLIENT_CONFIG_UPDATED = {}
+export const getClientConfigUpdatedAt = (clientId) => CLIENT_CONFIG_UPDATED[clientId] ?? null
+
 export function saveClientConfigValues(clientId, values) {
   CLIENT_CONFIG_STORE[clientId] = { ...values }
+  CLIENT_CONFIG_UPDATED[clientId] = Date.now()
 }

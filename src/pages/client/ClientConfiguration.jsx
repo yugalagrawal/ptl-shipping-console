@@ -3,17 +3,20 @@ import { useSearchParams } from 'react-router-dom'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import Avatar from '../../components/Avatar.jsx'
 import Icon from '../../components/Icon.jsx'
-import SortToggle from '../../components/SortToggle.jsx'
 import { card, thCls, tdCls, rowCls, btnPrimary, btnSecondary } from '../../components/ui.js'
-import { ACTIVE_CLIENTS_SEED, PENDING_CLIENTS_SEED, APPROVAL_STAGE_LABEL, APPROVAL_STAGE_BADGE } from '../../data/clients.js'
-import { CLIENT_CONFIG_TABS, CLIENT_CONFIG_FIELDS_BY_ID, DOCKET_SERIES_ASSIGNED, getClientConfigValues, saveClientConfigValues } from '../../data/clientConfigFields.js'
+import { ACTIVE_CLIENTS_SEED, PENDING_CLIENTS_SEED, APPROVAL_STAGE_LABEL, APPROVAL_STAGE_BADGE, clientCodeFor } from '../../data/clients.js'
+import { groupById } from '../../data/groups.js'
+import { hoursAgo } from '../../components/clientList.jsx'
+import { ColumnTh, SortPanel, MultiSelectPanel } from '../../components/ColumnMenu.jsx'
+import { CLIENT_CONFIG_TABS, CLIENT_CONFIG_FIELDS_BY_ID, DOCKET_SERIES_ASSIGNED, getClientConfigValues, saveClientConfigValues, getClientConfigUpdatedAt } from '../../data/clientConfigFields.js'
 import { fmtDocket } from '../../data/docketNumber.js'
 import { validateRanges, rangeUsage, takenRanges, suggestBlock, blockOfNumber, extendTo, SERIES_DIGITS } from '../../data/docketSeries.js'
 import { peekNextDocketNumber } from '../../data/dockets.js'
 import { getConsignorsForClient, addConsignorForClient, updateConsignorForClient, removeConsignorForClient } from '../../data/consignors.js'
 import { getConsigneesForClient, addConsigneeForClient, updateConsigneeForClient, removeConsigneeForClient } from '../../data/consignees.js'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
-import PartyModal, { siteLine } from '../../components/PartyModal.jsx'
+import PartyFormModal from '../../components/PartyFormModal.jsx'
+import { guessSiteType } from '../../data/parties.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 
 // One field row — label on the left, its dropdown on the right. Only
@@ -25,19 +28,17 @@ function ConfigField({ field, value, onChange, readOnly }) {
   const isDefault = value === field.default
   return (
     <label className="block">
-      <span className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-slate-700">
+      <span className="mb-1 flex items-center gap-1.5 text-xs text-slate-400">
         {field.label}
         {!isDefault && (
-          <span className="rounded-full bg-brand-orange/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-orange-dark">
-            Overridden
-          </span>
+          <span className="rounded-full bg-brand-orange/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-orange-dark">Overridden</span>
         )}
       </span>
       <select
         value={value}
         disabled={readOnly}
         onChange={(e) => onChange(field.id, e.target.value)}
-        className={`w-full rounded-xl border bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 focus:bg-white focus:outline focus:outline-2 focus:outline-brand-orange/40 disabled:cursor-not-allowed disabled:text-slate-500 ${
+        className={`w-full rounded-lg border bg-white px-3 py-1.5 text-sm font-medium text-slate-900 focus:outline focus:outline-2 focus:outline-brand-orange/40 disabled:cursor-not-allowed disabled:text-slate-500 ${
           isDefault ? 'border-slate-200' : 'border-brand-orange/40'
         }`}
       >
@@ -193,21 +194,28 @@ function PricingConditionsList({ fieldIds, othersFieldIds, values, onChange, rea
   )
 }
 
-function ConfigCard({ title, icon, fieldIds, othersFieldIds, layout, columns, rows, values, onChange, readOnly, clientId, yetToBuild }) {
+function ConfigCard({ title, fieldIds, othersFieldIds, layout, columns, rows, values, onChange, readOnly, clientId, yetToBuild, comingSoon }) {
   return (
-    <div className={`space-y-5 p-6 ${card}`}>
-      <div className="flex items-center gap-2 border-b border-slate-100 pb-3 text-base font-semibold text-slate-800">
-        <Icon name={icon} className="h-5 w-5 shrink-0 text-brand-orange-dark" />
+    <div className={`overflow-hidden ${card}`}>
+      <div className="flex items-center gap-2 border-b border-slate-100 px-5 py-2.5 text-sm font-semibold text-slate-900">
         {title}
-        {yetToBuild && <span className="ml-auto rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Yet to be built</span>}
+        {yetToBuild && <span className="ml-auto rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Yet to be built</span>}
+        {comingSoon && <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Coming soon</span>}
       </div>
+      <div className="relative px-5 py-4">
+      {comingSoon && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+          <span className="-rotate-6 rounded-2xl bg-white/85 px-7 py-2 text-4xl font-extrabold uppercase tracking-tight text-slate-700/80 shadow-soft ring-1 ring-slate-200">Coming soon</span>
+        </div>
+      )}
+      <div className={comingSoon ? 'pointer-events-none select-none space-y-4 opacity-45' : 'space-y-4'} aria-hidden={comingSoon || undefined}>
       {layout === 'conditions' ? (
         <PricingConditionsList fieldIds={fieldIds} othersFieldIds={othersFieldIds} values={values} onChange={onChange} readOnly={readOnly} />
       ) : rows ? (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {rows.map((row, i) => (
             <Fragment key={i}>
-              <div className={`grid gap-x-6 gap-y-6 sm:grid-cols-2 ${row.length >= 4 ? 'lg:grid-cols-4' : row.length === 3 ? 'lg:grid-cols-3' : ''}`}>
+              <div className={`grid gap-x-6 gap-y-4 sm:grid-cols-2 ${row.length >= 4 ? 'lg:grid-cols-4' : row.length === 3 ? 'lg:grid-cols-3' : ''}`}>
                 {row.map((fieldId) => <ConfigField key={fieldId} field={CLIENT_CONFIG_FIELDS_BY_ID[fieldId]} value={values[fieldId]} onChange={onChange} readOnly={readOnly} />)}
               </div>
               {row.includes('docket-series') && values['docket-series'] === DOCKET_SERIES_ASSIGNED && (
@@ -217,7 +225,7 @@ function ConfigCard({ title, icon, fieldIds, othersFieldIds, layout, columns, ro
           ))}
         </div>
       ) : (
-      <div className={`grid gap-x-6 gap-y-6 sm:grid-cols-2 ${columns === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} ${yetToBuild ? 'pointer-events-none opacity-50' : ''}`}>
+      <div className={`grid gap-x-6 gap-y-4 sm:grid-cols-2 ${columns === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} ${yetToBuild ? 'pointer-events-none opacity-50' : ''}`}>
         {fieldIds.map((fieldId) => (
           <Fragment key={fieldId}>
             <ConfigField field={CLIENT_CONFIG_FIELDS_BY_ID[fieldId]} value={values[fieldId]} onChange={onChange} readOnly={readOnly || yetToBuild} />
@@ -228,30 +236,47 @@ function ConfigCard({ title, icon, fieldIds, othersFieldIds, layout, columns, ro
         )}
       </div>
       )}
+      </div>
+      </div>
     </div>
   )
 }
 
-// Small confirm-before-destroy dialog — this app has no existing pattern for
-// this (every other delete/remove elsewhere fires immediately), so it's kept
-// generic/local here rather than assuming a shared component is warranted
-// yet.
-function ConfirmRemoveModal({ title, description, onCancel, onConfirm }) {
+// Confirm-before-remove dialog: what is going, from where, and what stays — in as few words as possible.
+function ConfirmRemoveModal({ kind, party, clientName, onCancel, onConfirm }) {
+  const label = kind === 'consignor' ? 'Consignor' : 'Consignee'
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-soft">
-        <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-        <p className="mt-2 text-sm text-slate-500">{description}</p>
-        <div className="mt-5 flex justify-end gap-2">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 p-4" onClick={onCancel}>
+      <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-soft" onClick={(e) => e.stopPropagation()}>
+        <div className="px-6 pb-5 pt-6">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-50 text-brand-orange-dark">
+              <Icon name="trash" className="h-5 w-5" />
+            </span>
+            <h3 className="text-base font-semibold text-slate-900">Remove {label.toLowerCase()} from {clientName}?</h3>
+          </div>
+
+          <div className="mt-4 flex items-center gap-3 rounded-xl px-4 py-3 ring-1 ring-slate-200">
+            <Avatar name={party.partyName} size="sm" />
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold text-slate-900">{party.partyName}</div>
+              <div className="truncate text-[11px] text-slate-400">
+                {party.sites.length} {party.sites.length === 1 ? 'site' : 'sites'} · {party.pocName}
+              </div>
+            </div>
+          </div>
+
+          <ul className="mt-4 space-y-1.5 text-sm text-slate-500">
+            <li className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-orange" />Not available for {clientName} {kind === 'consignor' ? 'pickups' : 'deliveries'} anymore</li>
+            <li className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300" />Stays in the {label} master and other clients</li>
+          </ul>
+        </div>
+        <div className="flex justify-end gap-2 border-t border-slate-100 px-6 py-3">
           <button type="button" onClick={onCancel} className={btnSecondary}>
             Cancel
           </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            className="rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-medium text-white shadow-soft transition-colors hover:bg-rose-700"
-          >
-            Remove
+          <button type="button" onClick={onConfirm} className={btnPrimary}>
+            Remove {label.toLowerCase()}
           </button>
         </div>
       </div>
@@ -262,19 +287,16 @@ function ConfirmRemoveModal({ title, description, onCancel, onConfirm }) {
 // One list card, reused for both Consignor and Consignee sub-tabs — same
 // layout, same Edit/Remove actions, only the data source and copy differ.
 function PartyListCard({ label, parties, canEdit, onAdd, onEdit, onRemove, emptyHint }) {
+  const [expandedId, setExpandedId] = useState(null)
   return (
     <div className={`overflow-hidden ${card}`}>
-      <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+      <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-2.5">
         <div>
-          <div className="text-sm font-semibold text-slate-800">Mapped {label.toLowerCase()}s</div>
+          <div className="text-sm font-semibold text-slate-900">Mapped {label.toLowerCase()}s</div>
           <p className="text-xs text-slate-400">{emptyHint}</p>
         </div>
         {canEdit && (
-          <button
-            type="button"
-            onClick={onAdd}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
-          >
+          <button type="button" onClick={onAdd} className={`${btnPrimary} !py-2`}>
             <Icon name="plus" className="h-3.5 w-3.5" />
             Add {label}
           </button>
@@ -283,30 +305,87 @@ function PartyListCard({ label, parties, canEdit, onAdd, onEdit, onRemove, empty
       {parties.length === 0 ? (
         <div className="px-6 py-8 text-center text-sm text-slate-400">No {label.toLowerCase()}s mapped yet.</div>
       ) : (
-        <div className="divide-y divide-slate-100">
-          {parties.map((p) => (
-            <div key={p.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
-              <div className="min-w-0">
-                <div className="text-sm font-medium text-slate-800">
-                  {p.partyName}
-                  {p.company && <span className="font-normal text-slate-400"> · {p.company}</span>}
-                </div>
-                <div className="mt-0.5 truncate text-xs text-slate-400">
-                  {p.sites[0] ? siteLine(p.sites[0]) : ''}{p.sites.length > 1 ? ` (+${p.sites.length - 1} more site${p.sites.length > 2 ? 's' : ''})` : ''} · {p.pocName} · {p.pocPhone}
-                </div>
-              </div>
-              {canEdit && (
-                <div className="flex shrink-0 items-center gap-3">
-                  <button type="button" onClick={() => onEdit(p)} className="text-xs font-medium text-slate-400 hover:text-slate-700">
-                    Edit
-                  </button>
-                  <button type="button" onClick={() => onRemove(p)} className="text-xs font-medium text-slate-400 hover:text-rose-500">
-                    Remove
-                  </button>
-                </div>
-              )}
-            </div>
-          ))}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[520px] table-fixed text-sm">
+            <thead>
+              <tr className="border-b border-slate-100 text-left text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                <th className="w-[34%] px-5 py-2">{label}</th>
+                <th className="w-[28%] px-3 py-2">{label} POC</th>
+                <th className="px-3 py-2">Sites</th>
+                {canEdit && <th className="w-36 px-5 py-2" />}
+              </tr>
+            </thead>
+            <tbody>
+              {parties.map((p) => {
+                const open = expandedId === p.id
+                const types = [...new Set(p.sites.map((x) => x.siteType ?? guessSiteType(x, p)))]
+                return (
+                  <Fragment key={p.id}>
+                    <tr className={`${open ? '' : 'border-b border-slate-100'} last:border-0`}>
+                      <td className="px-5 py-2">
+                        <div className="truncate font-semibold text-slate-900" title={p.partyName}>{p.partyName}</div>
+                        {p.company && <div className="truncate text-[11px] text-slate-400">{p.company}</div>}
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="truncate text-slate-800">{p.pocName}</div>
+                        <div className="text-[11px] tabular-nums text-slate-400">+91 {p.pocPhone}</div>
+                        {p.pocEmail && <div className="truncate text-[11px] text-slate-400" title={p.pocEmail}>{p.pocEmail}</div>}
+                      </td>
+                      <td className="px-3 py-2">
+                        <button type="button" onClick={() => setExpandedId(open ? null : p.id)} aria-expanded={open} className="inline-flex items-center gap-1 text-sm font-medium text-brand-orange-dark hover:underline">
+                          {p.sites.length} {p.sites.length === 1 ? 'site' : 'sites'}
+                          <Icon name="chevron" className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+                        </button>
+                        {types.length > 0 && <div className="truncate text-[11px] text-slate-400">{types.join(', ')}</div>}
+                      </td>
+                      {canEdit && (
+                        <td className="whitespace-nowrap px-5 py-2 text-right">
+                          <button type="button" onClick={() => onEdit(p)} className="mr-3 text-sm font-medium text-brand-orange-dark hover:underline">Edit</button>
+                          <button type="button" onClick={() => onRemove(p)} className="text-sm font-medium text-slate-400 hover:text-rose-500">Remove</button>
+                        </td>
+                      )}
+                    </tr>
+                    {open && (
+                      <tr className="border-b border-slate-100 last:border-0">
+                        <td colSpan={canEdit ? 4 : 3} className="px-5 pb-3 pt-0">
+                          <div className="overflow-hidden rounded-lg ring-1 ring-slate-200">
+                            <table className="w-full table-fixed text-sm">
+                              <thead>
+                                <tr className="bg-slate-50 text-left text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                                  <th className="w-[26%] px-3 py-1.5">Site type</th>
+                                  <th className="w-[26%] px-3 py-1.5">City – Pincode</th>
+                                  <th className="px-3 py-1.5">Site POC</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {p.sites.map((st, i) => (
+                                  <tr key={st.id ?? i} className="border-t border-slate-100 align-top text-slate-800">
+                                    <td className="truncate px-3 py-2 font-medium">{st.siteType ?? guessSiteType(st, p)}</td>
+                                    <td className="truncate px-3 py-2">{st.city} – <span className="tabular-nums">{st.pincode}</span></td>
+                                    <td className="px-3 py-2">
+                                      {st.pocName || st.pocPhone || st.pocEmail ? (
+                                        <>
+                                          <div className="truncate">{st.pocName || '—'}</div>
+                                          <div className="truncate text-[11px] tabular-nums text-slate-400">{st.pocPhone ? `+91 ${st.pocPhone}` : '—'}</div>
+                                          <div className="truncate text-[11px] text-slate-400">{st.pocEmail || '—'}</div>
+                                        </>
+                                      ) : (
+                                        <span className="text-slate-400">—</span>
+                                      )}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                )
+              })}
+            </tbody>
+          </table>
         </div>
       )}
     </div>
@@ -353,21 +432,20 @@ function ConsignorConsigneeTab({ client, canEdit }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2 rounded-xl bg-slate-100 p-1 text-sm sm:w-fit">
-        <button
-          type="button"
-          onClick={() => setSubTab('consignor')}
-          className={`rounded-lg px-4 py-2 font-medium transition-colors ${subTab === 'consignor' ? 'bg-white text-slate-900 shadow-soft' : 'text-slate-500 hover:text-slate-700'}`}
-        >
-          Consignor <span className="text-slate-400">({consignors.length})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setSubTab('consignee')}
-          className={`rounded-lg px-4 py-2 font-medium transition-colors ${subTab === 'consignee' ? 'bg-white text-slate-900 shadow-soft' : 'text-slate-500 hover:text-slate-700'}`}
-        >
-          Consignee <span className="text-slate-400">({consignees.length})</span>
-        </button>
+      <div className="flex gap-1 rounded-xl bg-slate-100 p-1 text-sm sm:w-fit">
+        {[
+          ['consignor', 'Consignor', consignors.length],
+          ['consignee', 'Consignee', consignees.length],
+        ].map(([key, label, n]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setSubTab(key)}
+            className={`rounded-lg px-4 py-2 font-medium transition-colors ${subTab === key ? 'bg-white text-slate-900 shadow-soft' : 'text-slate-500 hover:text-slate-700'}`}
+          >
+            {label} <span className="text-slate-400">({n})</span>
+          </button>
+        ))}
       </div>
 
       {subTab === 'consignor' && (
@@ -378,17 +456,12 @@ function ConsignorConsigneeTab({ client, canEdit }) {
           onAdd={() => setShowAddModal(true)}
           onEdit={setEditingParty}
           onRemove={setRemovingParty}
-          emptyHint="Pickup parties available for this client during booking."
+          emptyHint="Pickup locations available for this client during booking."
         />
       )}
 
       {subTab === 'consignee' && (
         <div className="space-y-4">
-          <div className={`p-6 text-sm text-slate-400 ${card}`}>
-            <span className="font-medium text-slate-500">For Devs' understanding: </span>
-            once pickups start getting punched into the system for this client, their consignees will start accumulating here automatically — unlike
-            Consignor, this list isn't manually mapped.
-          </div>
           <PartyListCard
             label="Consignee"
             parties={consignees}
@@ -396,13 +469,13 @@ function ConsignorConsigneeTab({ client, canEdit }) {
             onAdd={() => setShowAddModal(true)}
             onEdit={setEditingParty}
             onRemove={setRemovingParty}
-            emptyHint="Delivery parties recorded for this client, in case one's needed ahead of a booking."
+            emptyHint="Delivery locations recorded for this client, in case one's needed ahead of a booking."
           />
         </div>
       )}
 
       {(showAddModal || editingParty) && (
-        <PartyModal
+        <PartyFormModal
           kind={subTab}
           companyDefault={client.name}
           initial={editingParty}
@@ -426,8 +499,9 @@ function ConsignorConsigneeTab({ client, canEdit }) {
 
       {removingParty && (
         <ConfirmRemoveModal
-          title={`Remove this ${subTab}?`}
-          description={`Remove "${removingParty.partyName}" from ${client.name}? It stays in the Consignor/Consignee master and any other clients it's mapped to.`}
+          kind={subTab}
+          party={removingParty}
+          clientName={client.name}
           onCancel={() => setRemovingParty(null)}
           onConfirm={handleConfirmRemove}
         />
@@ -436,7 +510,33 @@ function ConsignorConsigneeTab({ client, canEdit }) {
   )
 }
 
-function ClientConfigForm({ client, canEdit, onBack, initialTab }) {
+// Pricing Settings isn't built yet — two feature tiles shown faded under a big stamp.
+function PricingSettingsPreview() {
+  const items = [
+    { icon: 'tag', title: 'Rate cards', note: 'More than one rate card? Choose which one applies — by dates, trips and more.' },
+    { icon: 'calculator', title: 'Pricing conditions', note: 'Choose when each additional charge gets applied.' },
+  ]
+  return (
+    <div className="relative pt-2">
+      <div className="pointer-events-none grid select-none gap-4 opacity-45 sm:grid-cols-2" aria-hidden="true">
+        {items.map((it) => (
+          <div key={it.title} className={`p-6 ${card}`}>
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-brand-orange-dark">
+              <Icon name={it.icon} className="h-6 w-6" />
+            </span>
+            <div className="mt-4 text-xl font-semibold text-slate-900">{it.title}</div>
+            <div className="mt-1 max-w-sm text-sm text-slate-500">{it.note}</div>
+          </div>
+        ))}
+      </div>
+      <div className="pointer-events-none absolute inset-x-0 top-14 flex justify-center">
+        <span className="-rotate-6 rounded-2xl bg-white/85 px-8 py-2.5 text-5xl font-extrabold uppercase tracking-tight text-slate-700/80 shadow-soft ring-1 ring-slate-200">Coming soon</span>
+      </div>
+    </div>
+  )
+}
+
+function ClientConfigForm({ client, canEdit, initialTab }) {
   const [saved, setSaved] = useState(() => getClientConfigValues(client.id))
   const [values, setValues] = useState(saved)
   const [activeTab, setActiveTab] = useState(CLIENT_CONFIG_TABS.some((t) => t.id === initialTab) ? initialTab : CLIENT_CONFIG_TABS[0].id)
@@ -461,66 +561,56 @@ function ClientConfigForm({ client, canEdit, onBack, initialTab }) {
 
   return (
     <div className="space-y-4">
-      <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-700">
-        <Icon name="arrow-left" className="h-4 w-4" />
-        Back to client list
-      </button>
-
-      <div className={`flex flex-wrap items-center justify-between gap-3 p-5 ${card}`}>
-        <div className="flex items-center gap-3">
-          <Avatar name={client.name} />
-          <div>
-            <div className="font-medium text-slate-800">{client.name}</div>
-            <div className="text-xs text-slate-400">Operational configuration — booking, handling and pickup behavior for this client.</div>
+      {/* Client identity, save actions and section tabs live in one card. */}
+      <div className={`overflow-hidden ${card}`}>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+          <div className="flex items-center gap-3">
+            <Avatar name={client.name} />
+            <div>
+              <div className="text-base font-semibold text-slate-900">{client.name}</div>
+              <div className="text-[11px] tabular-nums text-slate-400">{clientCodeFor(client.id, (id) => groupById(id)?.name)}</div>
+            </div>
           </div>
+          {canEdit ? (
+            <div className="flex items-center gap-3">
+              {isDirty && <span className="text-xs font-medium text-amber-600">Unsaved changes</span>}
+              <button type="button" onClick={handleRevert} disabled={!isDirty} className="text-sm font-medium text-slate-500 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40">
+                Revert
+              </button>
+              <button type="button" onClick={handleSave} disabled={!isDirty || seriesInvalid} title={seriesInvalid ? 'Fix the docket series ranges first' : undefined} className={`${btnPrimary} !py-2 disabled:cursor-not-allowed disabled:opacity-40`}>
+                Save
+              </button>
+            </div>
+          ) : (
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">View only — Sales Admin edits this</span>
+          )}
         </div>
-        {canEdit ? (
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={handleRevert} disabled={!isDirty} className={`${btnSecondary} disabled:cursor-not-allowed disabled:opacity-40`}>
-              Revert
+        <div className="flex gap-6 overflow-x-auto border-t border-slate-100 px-5">
+          {CLIENT_CONFIG_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`-mb-px shrink-0 whitespace-nowrap border-b-2 py-2.5 text-sm font-medium transition-colors ${
+                tab.id === currentTab.id ? 'border-brand-orange text-slate-900' : 'border-transparent text-slate-400 hover:text-slate-600'
+              }`}
+            >
+              {tab.label}
             </button>
-            <button type="button" onClick={handleSave} disabled={!isDirty || seriesInvalid} title={seriesInvalid ? 'Fix the docket series ranges first' : undefined} className={`${btnPrimary} disabled:cursor-not-allowed disabled:opacity-40`}>
-              Save configuration
-            </button>
-          </div>
-        ) : (
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">
-            View only — Sales Admin edits this
-          </span>
-        )}
-      </div>
-
-      <div className="flex gap-8 overflow-x-auto border-b border-slate-200">
-        {CLIENT_CONFIG_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3 text-sm font-semibold transition-colors ${
-              tab.id === currentTab.id ? 'border-brand-orange text-slate-900' : 'border-transparent text-slate-400 hover:text-slate-600'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+          ))}
+        </div>
       </div>
 
       <div className="space-y-4">
         {currentTab.id === 'consignor-consignee' ? (
           <ConsignorConsigneeTab client={client} canEdit={canEdit} />
-        ) : currentTab.id === 'pricing-configurations' ? (
-          <div className={`p-6 ${card}`}>
-            <div className="flex flex-wrap items-center gap-3">
-              <h3 className="text-sm font-semibold text-slate-800">Pricing Configurations</h3>
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-500">Coming soon</span>
-            </div>
-            <p className="mt-1.5 text-sm text-slate-500">Here we will think of how, when multiple rates are there for a client, which one will be applied when.</p>
-          </div>
+        ) : currentTab.id === 'pricing-settings' ? (
+          <PricingSettingsPreview />
         ) : currentTab.cards.length === 0 ? (
           <div className={`p-6 text-sm text-slate-400 ${card}`}>Fields for this tab haven't been defined yet.</div>
         ) : (
           currentTab.cards.map((c) => (
-            <ConfigCard key={c.title} title={c.title} icon={c.icon} fieldIds={c.fieldIds} othersFieldIds={c.othersFieldIds} layout={c.layout} columns={c.columns} rows={c.rows} values={values} onChange={handleChange} readOnly={!canEdit} clientId={client.id} yetToBuild={c.yetToBuild} />
+            <ConfigCard key={c.title} title={c.title} icon={c.icon} fieldIds={c.fieldIds} othersFieldIds={c.othersFieldIds} layout={c.layout} columns={c.columns} rows={c.rows} values={values} onChange={handleChange} readOnly={!canEdit} clientId={client.id} yetToBuild={c.yetToBuild} comingSoon={c.comingSoon} />
           ))
         )}
       </div>
@@ -533,6 +623,7 @@ export default function ClientConfiguration() {
   const canEdit = hasFunction('client-configuration.manage')
   const [query, setQuery] = useState('')
   const [sortMode, setSortMode] = useState('recent')
+  const [statusFilter, setStatusFilter] = useState([])
   // Deep link: ?client=<id>&tab=<tab id> opens that client's form on that tab (Docket Series "Assign").
   const [params] = useSearchParams()
   const [selectedClientId, setSelectedClientId] = useState(params.get('client'))
@@ -552,9 +643,21 @@ export default function ClientConfiguration() {
   )
 
   const q = query.trim().toLowerCase()
-  const filtered = roster.filter((c) => c.name.toLowerCase().includes(q) || c.city.toLowerCase().includes(q))
+  // Last updated = when its configuration was last saved; until then, when the client record last moved (submitted / onboarded).
+  const updatedOf = (c) => {
+    const saved = getClientConfigUpdatedAt(c.id)
+    if (saved) return { at: saved, label: new Date(saved).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) }
+    if (c.status === 'active') return { at: new Date(c.onboardedAt ?? 0).getTime(), label: c.onboardedOn }
+    return { at: Date.now() - hoursAgo(c.submittedAt) * 36e5, label: c.submittedAt }
+  }
+  const statusKey = (c) => (c.status === 'active' ? 'active' : c.approvalStage)
+  const statusOptions = [{ value: 'active', label: 'Active' }, ...Object.entries(APPROVAL_STAGE_LABEL).map(([value, label]) => ({ value, label }))]
+  const filtered = roster.filter((c) => (c.name.toLowerCase().includes(q) || c.city.toLowerCase().includes(q)) && (statusFilter.length === 0 || statusFilter.includes(statusKey(c))))
   const sorted = [...filtered].sort((a, b) => {
-    if (sortMode === 'alpha') return a.name.localeCompare(b.name)
+    if (sortMode === 'az' || sortMode === 'alpha') return a.name.localeCompare(b.name)
+    if (sortMode === 'za') return b.name.localeCompare(a.name)
+    if (sortMode === 'updated') return updatedOf(b).at - updatedOf(a).at
+    if (sortMode === 'oldest') return updatedOf(a).at - updatedOf(b).at
     if (a.status !== b.status) return a.status === 'pending' ? -1 : 1
     if (a.status === 'active') return new Date(b.onboardedAt ?? 0) - new Date(a.onboardedAt ?? 0)
     return 0
@@ -563,15 +666,26 @@ export default function ClientConfiguration() {
   const selectedClient = roster.find((c) => c.id === selectedClientId) ?? null
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <BackButton />
+        {selectedClient ? (
+          <button
+            type="button"
+            onClick={() => setSelectedClientId(null)}
+            className="mb-2 inline-flex items-center gap-1.5 rounded-lg py-1 pr-2 text-xs font-medium text-slate-500 transition-colors hover:text-slate-900"
+          >
+            <Icon name="arrow-left" className="h-3.5 w-3.5" />
+            Back to client list
+          </button>
+        ) : (
+          <BackButton />
+        )}
         <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Client Configuration</h1>
         <p className="mt-0.5 text-xs text-slate-500">Operational configuration for each client: booking, handling and pickup behavior.</p>
       </div>
 
       {selectedClient ? (
-        <ClientConfigForm client={selectedClient} canEdit={canEdit} initialTab={params.get('tab')} onBack={() => setSelectedClientId(null)} />
+        <ClientConfigForm client={selectedClient} canEdit={canEdit} initialTab={params.get("tab")} />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-3">
@@ -585,25 +699,65 @@ export default function ClientConfiguration() {
                 className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline focus:outline-2 focus:outline-brand-orange/40"
               />
             </div>
-            <SortToggle sortMode={sortMode} onChange={setSortMode} />
+            {statusFilter.length > 0 && (
+              <button type="button" onClick={() => setStatusFilter([])} className="text-sm font-medium text-brand-orange-dark hover:underline">
+                Clear filters
+              </button>
+            )}
           </div>
 
           <div className={`overflow-hidden ${card}`}>
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100">
-                  <th className={thCls}>Client</th>
-                  <th className={thCls}>Status</th>
-                  <th className={thCls}></th>
+                  <ColumnTh
+                    label="Client Name"
+                    kind="sort"
+                    active={sortMode === 'az' || sortMode === 'za'}
+                    panel={(close) => (
+                      <SortPanel
+                        value={sortMode}
+                        onChange={setSortMode}
+                        close={close}
+                        options={[
+                          { value: 'recent', label: 'Most recent' },
+                          { value: 'az', label: 'Alphabetical A → Z' },
+                          { value: 'za', label: 'Alphabetical Z → A' },
+                        ]}
+                      />
+                    )}
+                  />
+                  <ColumnTh label="Status" active={statusFilter.length > 0} panel={() => <MultiSelectPanel options={statusOptions} values={statusFilter} onChange={setStatusFilter} />} />
+                  <ColumnTh
+                    label="Last Updated"
+                    kind="sort"
+                    active={sortMode === 'updated' || sortMode === 'oldest'}
+                    panel={(close) => (
+                      <SortPanel
+                        value={sortMode}
+                        onChange={setSortMode}
+                        close={close}
+                        options={[
+                          { value: 'updated', label: 'Recently updated' },
+                          { value: 'oldest', label: 'Earliest updated' },
+                        ]}
+                      />
+                    )}
+                  />
+                  <th className={`${thCls} text-right`}>View / Edit</th>
                 </tr>
               </thead>
               <tbody>
                 {sorted.map((c) => (
-                  <tr key={c.id} className={rowCls}>
+                  <tr key={c.id} className={`${rowCls} cursor-pointer`} onClick={() => setSelectedClientId(c.id)}>
                     <td className={tdCls}>
                       <div className="flex items-center gap-2.5">
                         <Avatar name={c.name} size="sm" />
-                        <span className="font-medium text-slate-800">{c.name}</span>
+                        <div>
+                          <div className="font-semibold text-slate-900">{c.name}</div>
+                          <div className="text-[11px] tabular-nums text-slate-400">{clientCodeFor(c.id, (id) => groupById(id)?.name)}</div>
+                        </div>
                       </div>
                     </td>
                     <td className={tdCls}>
@@ -615,26 +769,25 @@ export default function ClientConfiguration() {
                         </span>
                       )}
                     </td>
+                    <td className={`${tdCls} text-slate-500`}>{updatedOf(c).label}</td>
                     <td className={`${tdCls} text-right`}>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedClientId(c.id)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50"
-                      >
-                        {canEdit ? 'View/Edit Configuration' : 'View Configuration'}
-                      </button>
+                      <span className="inline-flex items-center gap-1 text-sm font-medium text-brand-orange-dark">
+                        {canEdit ? 'View / Edit' : 'View'}
+                        <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90" />
+                      </span>
                     </td>
                   </tr>
                 ))}
                 {sorted.length === 0 && (
                   <tr>
-                    <td colSpan={3} className="px-6 py-8 text-center text-sm text-slate-400">
-                      No clients match "{query}".
+                    <td colSpan={4} className="px-6 py-8 text-center text-sm text-slate-400">
+                      No clients match{query ? ` "${query}"` : ''}.
                     </td>
                   </tr>
                 )}
               </tbody>
             </table>
+            </div>
           </div>
         </>
       )}
