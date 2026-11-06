@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom'
 import BackButton from '../../components/BackButton.jsx'
 import { useMemo, useState } from 'react'
 import Avatar from '../../components/Avatar.jsx'
@@ -104,7 +105,12 @@ function EmailThread({ client, onBack }) {
 
 export default function ClientEmailLogs() {
   const [query, setQuery] = useState('')
-  const [selectedClient, setSelectedClient] = useState(null)
+  // ?client=<id> (from the client detail page) opens that client's thread directly.
+  const [params] = useSearchParams()
+  const [selectedClient, setSelectedClient] = useState(() => {
+    const id = params.get('client')
+    return id ? searchClientsForEmailLogs('').find((c) => c.id === id) ?? null : null
+  })
 
   const results = useMemo(() => (query.trim() ? searchClientsForEmailLogs(query) : []), [query])
 

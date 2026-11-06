@@ -1244,12 +1244,13 @@ export default function NewClient() {
       // since that's Finance Admin's stage, not Sales Admin's.
       const details = {
         company: {
-          groupName, legalName, tradeName, pan, organisationType, paymentType, customerCode,
+          groupName, legalName, tradeName, pan, organisationType, customerType, paymentType, customerCode,
           fullAddress, pincode, city, state, country,
           sacNumber, hsnNumber, tanNumber, msmeNumber, panDocument,
         },
         contact: { pocName, pocFirstName, pocLastName, phoneCode, pocMobile, pocEmail, opsEmail, financeEmail, salesPerson },
         identifications,
+        noGstin,
         billing: {
           contractStart, contractEnd, contractExecutionDate, billingPeriod, billPrintFormat, creditLimit: effectiveCreditLimit,
           centralisedPayment, billingState, billingCity, billingBranch,
@@ -1287,6 +1288,10 @@ export default function NewClient() {
           customRegions: pricingType === 'Custom' && regionMappingType === 'Custom' ? customRegions : [],
           customRegionOverrides: pricingType === 'Custom' && regionMappingType === 'Custom' ? customRegionOverrides : {},
           unmappedDefaultRate: pricingType === 'Custom' && regionMappingType === 'Custom' ? unmappedDefaultRate : '',
+          // Light summary of what the Pricing step produced — names, ODA and charges choice — for the client detail page.
+          pricings: savedPricings.map((p) => ({ name: pricingTitle(p), isDefault: !!p.isDefault, source: p.source, cardCode: p.cardCode ?? p.code ?? '', discount: p.discount ?? 0, regions: p.regions ? p.regions.map((r) => ({ name: r.name, cities: r.cities })) : null })),
+          oda: { none: noOda, pincodeCount: odaEntries.length, entries: odaEntries, defaultRate: odaDefaultRate },
+          noAdditionalCharges,
         },
       })
       if (activationId) removeActivation(activationId)

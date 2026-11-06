@@ -396,6 +396,47 @@ export const PENDING_CLIENTS_SEED = [
   }),
 ]
 
+// Demo only: seeded active clients predate the wizard snapshot, so give each a
+// plausible one — lets My Clients' detail view show real sections instead of a note.
+const DEMO_PINCODE = { Mumbai: '400013', 'New Delhi': '110001', Bengaluru: '560001', Gurugram: '122015', Ahmedabad: '380015' }
+ACTIVE_CLIENTS_SEED.forEach((c) => {
+  if (c.details) return
+  const slug = c.name.toLowerCase().replace(/[^a-z]/g, '')
+  c.kycDocsCount = 3
+  c.kycDocsTotal = 3
+  c.details = sampleDetails({
+    company: {
+      legalName: c.name, tradeName: c.name, customerType: 'RETAIL', msmeNumber: 'UDYAM-XX-00-0012345', pan: c.gstin.slice(2, 12), paymentType: c.paymentType,
+      fullAddress: `${c.city} head office`, pincode: DEMO_PINCODE[c.city] ?? '110001', city: c.city, state: c.state,
+    },
+    contact: { pocName: 'Account Manager', pocMobile: '9800000000', pocEmail: `ops@${slug}.com`, opsEmail: `ops@${slug}.com`, financeEmail: `finance@${slug}.com`, salesPerson: 'Priya Sharma' },
+    identifications: [{ id: 1, idType: 'GSTIN', idNumber: c.gstin, country: 'India', address: `${c.city} head office`, pincode: DEMO_PINCODE[c.city] ?? '110001', city: c.city, state: c.state, document: dummyFile('gstin-certificate.pdf') },
+      // Demo: Mamaearth operates from three GST registrations.
+      ...(c.id === 'mamaearth'
+        ? [
+            { id: 2, idType: 'GSTIN', idNumber: '07AAACM3456D1Z9', country: 'India', address: 'Plot 22, Okhla Industrial Area', pincode: '110020', city: 'New Delhi', state: 'Delhi', document: dummyFile('gstin-delhi.pdf') },
+            { id: 3, idType: 'GSTIN', idNumber: '27AAACM3456D1Z3', country: 'India', address: 'Unit 5, Andheri Industrial Estate', pincode: '400059', city: 'Mumbai', state: 'Maharashtra', document: dummyFile('gstin-mumbai.pdf') },
+          ]
+        : []),
+    ],
+    billing: {
+      creditLimit: c.creditLimit.replace(/[^0-9]/g, ''), contractEnd: c.contractEnd,
+      cftConversions: ['Surface', 'Air', 'Rail', 'Water/Other'].map((type, i) => ({ id: i + 1, type, conversion: '5.5' })),
+      billingDocuments: [
+        { id: 1, type: 'Agreement / Contract', files: [dummyFile('master-service-agreement.pdf'), dummyFile('addendum-1-rates.pdf'), dummyFile('nda-signed.pdf')] },
+        { id: 2, type: 'Payment Terms / Rate Card', files: [dummyFile('rate-card.pdf')] },
+        { id: 3, type: 'Communications', files: [] },
+        { id: 4, type: 'Others', files: [] },
+      ],
+    },
+    documents: [
+      { id: 1, type: 'PAN Card', file: dummyFile('pan-card.pdf') },
+      { id: 2, type: 'GST Certificate', file: dummyFile('gst-certificate.pdf') },
+      { id: 3, type: 'MSME Certificate', file: dummyFile('msme-certificate.pdf') },
+    ],
+  })
+})
+
 // DUMMY — stands in for a real paginated/searchable customer-list endpoint
 // (e.g. GET /customers?search=&groupId=&page=&pageSize=). A real backend would
 // run this filter+slice as a database query and return { rows, total }; here
