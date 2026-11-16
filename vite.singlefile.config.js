@@ -10,6 +10,8 @@ export default defineConfig({
   plugins: [react()],
   build: {
     outDir: 'dist-standalone',
+    // Inline every asset (logo svg, images) as a data: URI — a single shared file has no server to fetch them from.
+    assetsInlineLimit: 100_000_000,
     rollupOptions: {
       input: 'index.standalone.html',
       output: {
