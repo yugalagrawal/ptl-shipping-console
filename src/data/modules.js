@@ -50,6 +50,18 @@ export const MODULES = [
     ],
   },
   {
+    key: 'delivery-module',
+    label: 'Delivery Module',
+    icon: 'truck',
+    tagline: 'Last-mile delivery of parcels that reached their destination Mini Hub.',
+    children: [
+      { key: 'delivery-dashboard', label: 'Delivery Dashboard', to: '/delivery-module/dashboard', icon: 'grid', tagline: 'Parcels at the hub, out for delivery, delivered — and every delivery exception.' },
+      { key: 'create-delivery', label: 'Create Delivery Request', to: '/delivery-module/create-request', icon: 'order', tagline: 'Book or change the last-mile delivery of a parcel — appointment, priority or re-attempt.' },
+      { key: 'drs', label: 'DRS (Delivery Run Sheet)', to: '/delivery-module/drs', icon: 'grid', tagline: 'Suggest, generate and track delivery run sheets for captains.' },
+      { key: 'pod', label: 'POD (Proof of Delivery)', to: '/delivery-module/pod', icon: 'file', tagline: 'Receipts captured at delivery — OTP, signature, photo or consignee GRN.' },
+    ],
+  },
+  {
     key: 'docket-module',
     label: 'Docket Module',
     icon: 'invoice',

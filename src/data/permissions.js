@@ -69,6 +69,12 @@ export const FUNCTIONS = [
   { id: 'my-orders.view', label: 'View', module: 'Pickup Module' },
   { id: 'prs.view', label: 'View', module: 'Pickup Module' },
 
+  { id: 'delivery-dashboard.view', label: 'View', module: 'Delivery Module' },
+  { id: 'create-delivery.view', label: 'View', module: 'Delivery Module' },
+  { id: 'create-delivery.manage', label: 'Create / edit delivery requests', module: 'Delivery Module' },
+  { id: 'drs.view', label: 'View', module: 'Delivery Module' },
+  { id: 'pod.view', label: 'View', module: 'Delivery Module' },
+
   { id: 'create-docket.view', label: 'View', module: 'Docket Module' },
   { id: 'create-docket.manage', label: 'Create dockets', module: 'Docket Module' },
   { id: 'docket-dashboard.view', label: 'View', module: 'Docket Module' },
@@ -185,6 +191,10 @@ const RAW_TASKS = [
   { id: 'create-order', label: 'Create Pickup', module: 'Pickup Module', levels: { 'Read Only': 'create-order.view', 'Create': 'create-order.manage' } },
   { id: 'my-orders', label: 'Pickup Dashboard', module: 'Pickup Module', levels: { 'Read Only': 'my-orders.view' } },
   { id: 'prs', label: 'PRS (Pickup Run Sheet)', module: 'Pickup Module', levels: { 'Read Only': 'prs.view' } },
+  { id: 'delivery-dashboard', label: 'Delivery Dashboard', module: 'Delivery Module', levels: { 'Read Only': 'delivery-dashboard.view' } },
+  { id: 'create-delivery', label: 'Create Delivery Request', module: 'Delivery Module', levels: { 'Read Only': 'create-delivery.view', 'Create': 'create-delivery.manage' } },
+  { id: 'drs', label: 'DRS (Delivery Run Sheet)', module: 'Delivery Module', levels: { 'Read Only': 'drs.view' } },
+  { id: 'pod', label: 'POD (Proof of Delivery)', module: 'Delivery Module', levels: { 'Read Only': 'pod.view' } },
 
   { id: 'create-docket', label: 'Create Docket', module: 'Docket Module', levels: { 'Read Only': 'create-docket.view', 'Create': 'create-docket.manage' } },
   { id: 'docket-dashboard', label: 'Docket Dashboard', module: 'Docket Module', levels: { 'Read Only': 'docket-dashboard.view' } },

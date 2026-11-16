@@ -21,6 +21,10 @@ import PartnerEmailLogs from './pages/partner/PartnerEmailLogs.jsx'
 import CreatePickup from './pages/order/CreatePickup.jsx'
 import MyOrders from './pages/order/MyOrders.jsx'
 import PRS from './pages/order/PRS.jsx'
+import DeliveryDashboard from './pages/delivery/DeliveryDashboard.jsx'
+import CreateDeliveryRequest from './pages/delivery/CreateDeliveryRequest.jsx'
+import DRS from './pages/delivery/DRS.jsx'
+import POD from './pages/delivery/POD.jsx'
 import CreateDocket from './pages/docket/CreateDocket.jsx'
 import EwayBill from './pages/docket/EwayBill.jsx'
 import DocketSeries from './pages/docket/DocketSeries.jsx'
@@ -91,6 +95,10 @@ export default function App() {
         <Route path="/order-module/create-order" element={<CreatePickup />} />
         <Route path="/order-module/my-orders" element={<MyOrders />} />
         <Route path="/order-module/prs" element={<PRS />} />
+        <Route path="/delivery-module/dashboard" element={<DeliveryDashboard />} />
+        <Route path="/delivery-module/create-request" element={<CreateDeliveryRequest />} />
+        <Route path="/delivery-module/drs" element={<DRS />} />
+        <Route path="/delivery-module/pod" element={<POD />} />
         <Route path="/docket-module/create-docket" element={<CreateDocket />} />
         <Route path="/docket-module/eway-bill" element={<EwayBill />} />
         <Route path="/docket-module/docket-series" element={<DocketSeries />} />
