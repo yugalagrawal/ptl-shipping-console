@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Icon from './Icon.jsx'
-import { ZONES } from '../data/pricing.js'
+import { ZONES, formatChargeRule } from '../data/pricing.js'
+import HigherLowerBuilder from './HigherLowerBuilder.jsx'
 
 // Rates, charges and weights are never negative — clamp every pricing number at entry.
 function nonNegative(value) {
@@ -18,31 +19,11 @@ function ChargeRow({ charge, onChange, onRemove, readOnly }) {
       <td className="px-4 py-2.5">
         {charge.type === 'actuals' ? (
           <span className="text-sm text-slate-500">Billed at actuals</span>
-        ) : charge.type === 'max_of' ? (
+        ) : charge.type === 'max_of' || charge.type === 'min_of' ? (
           readOnly ? (
-            <span className="text-sm tabular-nums text-slate-700">
-              ₹{charge.options[0].value}/kg or ₹{charge.options[1].value}/AWB, whichever higher
-            </span>
+            <span className="text-sm tabular-nums text-slate-700">{formatChargeRule(charge)}</span>
           ) : (
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-400">₹</span>
-              <input
-                type="number"
-                min="0"
-                value={charge.options[0].value}
-                onChange={(e) => onChange({ ...charge, options: [{ ...charge.options[0], value: nonNegative(e.target.value) }, charge.options[1]] })}
-                className="w-16 rounded-lg border border-slate-200 px-2 py-1 text-sm tabular-nums"
-              />
-              <span className="text-xs text-slate-400">/kg &nbsp;or&nbsp; ₹</span>
-              <input
-                type="number"
-                min="0"
-                value={charge.options[1].value}
-                onChange={(e) => onChange({ ...charge, options: [charge.options[0], { ...charge.options[1], value: nonNegative(e.target.value) }] })}
-                className="w-20 rounded-lg border border-slate-200 px-2 py-1 text-sm tabular-nums"
-              />
-              <span className="text-xs text-slate-400">/AWB, whichever higher</span>
-            </div>
+            <HigherLowerBuilder rule={charge} onChange={onChange} compact />
           )
         ) : readOnly ? (
           <span className="text-sm tabular-nums text-slate-700">
@@ -94,9 +75,7 @@ const NEW_CHARGE_TYPE_LABEL = {
 // just needs the resolved value, not editable inputs.
 function formatChargeForEmail(charge) {
   if (charge.type === 'actuals') return 'Billed at actuals'
-  if (charge.type === 'max_of') {
-    return `₹${charge.options[0].value}/kg or ₹${charge.options[1].value}/AWB, whichever higher`
-  }
+  if (charge.type === 'max_of' || charge.type === 'min_of') return formatChargeRule(charge)
   const suffix = charge.type === 'percent_of_freight' || charge.type === 'percent_of_cod' ? '%' : ` ${charge.unit || ''}`.trimEnd()
   return `${charge.value}${suffix}`
 }

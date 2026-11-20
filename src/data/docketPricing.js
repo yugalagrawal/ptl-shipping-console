@@ -69,7 +69,7 @@ const OTHERS_SKIP = new Set(['docket', 'fov', 'fsc', 'oda', 'gst', 'min_wt', 'rt
 
 export function priceDocket({
   clientId, actualWeightKg, volumetricWeightKg: volKg, ownersRisk = false, appointment = false, hasException = false,
-  isOda = false, odaRate = null, clientCharges = STANDARD_CHARGES, paymentTerm = '', codAmount = 0,
+  isOda = false, odaRate = null, clientCharges = STANDARD_CHARGES, paymentTerm = '', codAmount = 0, invoiceValue = 0,
   // Optional charges (exception, fov, fsc, ess, handling, others) apply only when ops ticks them on the
   // docket; once when-to-apply settings exist they'll pre-tick these. Basic freight, docket, appointment
   // and ODA are always automatic. Leave `apply` undefined for the old rule-driven behaviour.
@@ -97,7 +97,7 @@ export function priceDocket({
   const others = clientCharges
     .filter((x) => !OTHERS_SKIP.has(x.id) && (!othersApply || othersApply.includes(x.id)) && !x.isWeightFloor && !x.locked && (x.id !== 'cod_fee' || paymentTerm === 'cod'))
     .map((x) => {
-      const amount = resolveChargeAmount(x, { chargeableWeightKg: chargeableWeight, baseFreight: basicFreight, codAmount })
+      const amount = resolveChargeAmount(x, { chargeableWeightKg: chargeableWeight, baseFreight: basicFreight, codAmount, invoiceValue })
       return { label: x.label, amount: amount == null ? null : Math.round(amount) } // null = billed at actuals
     })
   const othersTotal = apply && !apply.others ? 0 : others.reduce((n, x) => n + (x.amount ?? 0), 0)

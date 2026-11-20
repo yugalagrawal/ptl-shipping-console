@@ -886,7 +886,7 @@ function DocketForm({ pickup, onGenerated, initialEway, noBill, intakeOpen, onCo
       clientId: pickup.clientId, actualWeightKg: enteredActualWeight, volumetricWeightKg: volKg,
       ownersRisk: riskCover === RISK_COVER.OWNERS_RISK, appointment, isOda, odaRate,
       clientCharges: ACTIVE_CLIENTS_SEED.find((c) => c.id === pickup.clientId)?.charges,
-      paymentTerm, codAmount: Number(invoiceValue) || 0, apply: chargesOn, othersApply,
+      paymentTerm, codAmount: Number(invoiceValue) || 0, invoiceValue: Number(invoiceValue) || 0, apply: chargesOn, othersApply,
     }),
     [JSON.stringify(chargesOn), othersApply.join(), pickup.clientId, enteredActualWeight, volKg, riskCover, appointment, isOda, odaRate, paymentTerm, invoiceValue]
   )

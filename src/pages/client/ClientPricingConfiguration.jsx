@@ -9,6 +9,7 @@ import ClientTemplateFlow from '../../components/ClientTemplateFlow.jsx'
 import { buildStandardRegionsFromSheet, REGIONS } from '../../data/geoMaster.js'
 import { RATE_CARDS, computeRateCardGrid } from '../../data/standardRateCards.js'
 import PricingSourceArt from '../../components/PricingSourceArt.jsx'
+import HigherLowerBuilder from '../../components/HigherLowerBuilder.jsx'
 import { ModeSelect, ModeTags } from '../../components/ModeSelect.jsx'
 import IntraRateField from '../../components/IntraRateField.jsx'
 import OdaListManager from '../../components/OdaListManager.jsx'
@@ -71,23 +72,11 @@ const TIER_VOLUME_BANDS = {
 
 // Value inputs for one rule — shared by the main editor and each weight band.
 const FIELD_CLS = 'w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline focus:outline-2 focus:outline-brand-orange/40'
-const VALUE_LABEL = { flat_per_awb: 'Amount (₹)', per_kg: 'Rate (₹ per kg)', percent_of_freight: 'Percentage (% of Basic Freight)', percent_of_cod: 'Percentage (% of COD amount)' }
+const VALUE_LABEL = { flat_per_awb: 'Amount (₹)', per_kg: 'Rate (₹ per kg)', percent_of_freight: 'Percentage (% of Basic Freight)', percent_of_cod: 'Percentage (% of COD amount)', percent_of_invoice: 'Percentage (% of Invoice value)' }
 function RuleValueFields({ rule, onChange }) {
   if (rule.type === 'nil') return null
-  if (rule.type === 'max_of' || rule.type === 'min_of')
-    return (
-      <div className="grid grid-cols-2 gap-3">
-        {[
-          ['Per kg (₹)', 0],
-          ['Per AWB (₹)', 1],
-        ].map(([label, idx]) => (
-          <label key={label} className="block">
-            <span className="mb-1.5 block text-xs font-medium text-slate-500">{label}</span>
-            <input type="number" value={rule.options[idx].value} placeholder="0" onChange={(e) => onChange({ ...rule, options: rule.options.map((o, k) => (k === idx ? { ...o, value: e.target.value } : o)) })} className={FIELD_CLS} />
-          </label>
-        ))}
-      </div>
-    )
+  if (rule.type === 'actuals') return <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">No amount to set. This charge is billed at actual cost at invoicing, with proof of expense.</p>
+  if (rule.type === 'max_of' || rule.type === 'min_of') return <HigherLowerBuilder rule={rule} onChange={onChange} />
   return (
     <label className="block">
       <span className="mb-1.5 block text-xs font-medium text-slate-500">{VALUE_LABEL[rule.type]}</span>
@@ -102,8 +91,8 @@ const BAND_RULE_OPTIONS = [
   ['per_kg', 'Rate per kg'],
   ['percent_of_freight', '% of Basic Freight'],
   ['percent_of_cod', '% of COD amount'],
-  ['max_of', 'Higher of per kg / per AWB'],
-  ['min_of', 'Lower of per kg / per AWB'],
+  ['percent_of_invoice', '% of Invoice value'],
+  ['max_of', 'Higher / Lower of (2–3 parts)'],
 ]
 const bandRuleFor = (t) => (t === 'nil' ? { type: 'nil' } : t === 'max_of' || t === 'min_of' ? { type: t, options: [{ type: 'per_kg', value: '' }, { type: 'flat_per_awb', value: '' }] } : { type: t, value: '' })
 
@@ -141,7 +130,7 @@ function RangeByWeightBuilder({ rule, onChange }) {
                 </button>
               )}
             </div>
-            <select value={band.rule.type} onChange={(e) => updateBand(i, { ...band, rule: bandRuleFor(e.target.value) })} className={FIELD_CLS}>
+            <select value={band.rule.type === 'min_of' ? 'max_of' : band.rule.type} onChange={(e) => updateBand(i, { ...band, rule: bandRuleFor(e.target.value) })} className={FIELD_CLS}>
               {BAND_RULE_OPTIONS.map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
@@ -170,7 +159,7 @@ function ChargeRuleEditor({ rule, onChange }) {
       <label className="block">
         <span className="mb-1.5 block text-sm font-medium text-slate-700">Default rule type</span>
         <select
-          value={rule.type}
+          value={rule.type === 'min_of' ? 'max_of' : rule.type}
           onChange={(e) => onChange(emptyChargeRule(e.target.value))}
           className="w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm text-slate-800 focus:bg-white focus:outline focus:outline-2 focus:outline-brand-orange/40"
         >
@@ -196,18 +185,21 @@ function ChargeRuleEditor({ rule, onChange }) {
   )
 }
 
-const RULE_TAG = { flat_per_awb: 'Flat per AWB', per_kg: 'Rate per kg', percent_of_freight: '% of freight', percent_of_cod: '% of COD', max_of: 'Higher of', min_of: 'Lower of', range_by_weight: 'By weight', actuals: 'At actuals', nil: 'No charge' }
+const RULE_TAG = { flat_per_awb: 'Flat per AWB', per_kg: 'Rate per kg', percent_of_freight: '% of freight', percent_of_cod: '% of COD', percent_of_invoice: '% of invoice', max_of: 'Higher of', min_of: 'Lower of', range_by_weight: 'By weight', actuals: 'At actuals', nil: 'No charge' }
 // Short value for the Additional Charges table (₹50, 5%, ₹3/kg · ₹750/AWB…);
 // weight bands collapse to "N bands" and expand in place.
+const PART_UNIT = { flat_per_awb: (v) => `₹${v}/AWB`, per_kg: (v) => `₹${v}/kg`, percent_of_freight: (v) => `${v}% freight`, percent_of_cod: (v) => `${v}% COD`, percent_of_invoice: (v) => `${v}% invoice` }
+const partValue = (o) => (PART_UNIT[o.type] ?? (() => ''))(o.value)
 function ruleValue(rule) {
   if (!rule) return '—'
   switch (rule.type) {
     case 'flat_per_awb': return `₹${rule.value}`
     case 'per_kg': return `₹${rule.value}/kg`
     case 'percent_of_freight':
-    case 'percent_of_cod': return `${rule.value}%`
+    case 'percent_of_cod':
+    case 'percent_of_invoice': return `${rule.value}%`
     case 'max_of':
-    case 'min_of': return rule.options.map(ruleValue).join(' · ').replace(/(₹[\d.]+)(?=( ·|$))/g, '$1/AWB').replace('/kg/AWB', '/kg')
+    case 'min_of': return rule.options.map(partValue).join(' · ')
     case 'range_by_weight': return rule.bands.map((b, i) => `${bandLabel(rule, i)}: ${b.rule.type === 'nil' ? 'NIL' : ['max_of', 'min_of'].includes(b.rule.type) ? `${b.rule.type === 'max_of' ? 'higher' : 'lower'} of ${ruleValue(b.rule)}` : ruleValue(b.rule)}`).join(' · ')
     case 'actuals': return 'At cost'
     default: return 'NIL'

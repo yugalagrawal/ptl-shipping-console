@@ -143,6 +143,7 @@ export const CHARGE_TYPES = {
   per_kg: 'Rate x chargeable weight (kg)',
   percent_of_freight: '% of base freight for that AWB',
   percent_of_cod: '% of the AWB’s COD amount',
+  percent_of_invoice: '% of the shipment’s invoice value',
   max_of: 'Greater of two or more sub-rules',
   min_of: 'Lesser of two or more sub-rules',
   actuals: 'Billed at cost incurred — not pre-computable, added at POD/invoicing',
@@ -302,15 +303,16 @@ export const RULES_CATALOG = [
   { type: 'per_kg', label: 'Rate per kg (chargeable weight)', formula: '₹X × chargeable weight (kg)', description: "Scales with the AWB's chargeable weight — the more it weighs, the more it charges." },
   { type: 'percent_of_freight', label: '% of Basic Freight', formula: 'X% × Basic Freight', description: "A percentage of the AWB's base freight amount." },
   { type: 'percent_of_cod', label: '% of COD amount', formula: 'X% × COD amount', description: 'A percentage of the amount collected on delivery (COD).' },
-  { type: 'max_of', label: 'Higher of (2+ rules)', formula: 'MAX(rule 1, rule 2, …)', description: 'Resolves two or more sub-rules and charges whichever amount is higher.' },
-  { type: 'min_of', label: 'Lower of (2+ rules)', formula: 'MIN(rule 1, rule 2, …)', description: 'Resolves two or more sub-rules and charges whichever amount is lower.' },
+  { type: 'percent_of_invoice', label: '% of Invoice value', formula: 'X% × Invoice value', description: "A percentage of the shipment's invoice (goods) value." },
+  { type: 'max_of', label: 'Higher / Lower of (2–3 parts)', formula: 'MAX or MIN of up to 3 parts', description: 'Combines 2–3 parts — each a flat amount, a rate per kg, or a % of freight, COD or invoice value — and charges whichever comes out higher (or lower). E.g. ₹100 or 0.01% of invoice value, whichever is higher.' },
+  { type: 'actuals', label: 'Billed at Actuals', formula: 'Actual cost incurred', description: 'Charged at the actual cost incurred, so there is no amount to set up front. It is added at invoicing, where proof of the expense will be asked for.' },
   { type: 'range_by_weight', label: 'Range based on chargeable weight', formula: 'Different sub-rule per weight band', description: 'Applies a different rule depending on which chargeable-weight band the AWB falls into.' },
 ]
 
 // {type: label} view of RULES_CATALOG above — kept as its own export since
 // that flat shape (a <select>'s options, a lookup by key) is what most of
 // the UI actually wants, without every caller re-deriving it.
-export const CHARGE_RULE_TYPES = Object.fromEntries(RULES_CATALOG.map((r) => [r.type, r.label]))
+export const CHARGE_RULE_TYPES = { ...Object.fromEntries(RULES_CATALOG.map((r) => [r.type, r.label])), min_of: 'Lower of (2–3 parts)' }
 
 // Sub-rule types selectable inside a max_of or a weight band — deliberately
 // narrower than the top-level list (no nested max_of-of-max_of, no nested
@@ -320,6 +322,7 @@ export const SIMPLE_RULE_TYPES = {
   per_kg: 'Rate per kg',
   percent_of_freight: '% of Basic Freight',
   percent_of_cod: '% of COD amount',
+  percent_of_invoice: '% of Invoice value',
 }
 
 function formatSimpleRule(rule) {
@@ -334,6 +337,8 @@ function formatSimpleRule(rule) {
       return `${rule.value}% on Basic Freight`
     case 'percent_of_cod':
       return `${rule.value}% of COD amount`
+    case 'percent_of_invoice':
+      return `${rule.value}% of invoice value`
     case 'max_of':
       return `${rule.options.map(formatSimpleRule).join(' or ')}, whichever is higher`
     case 'min_of':
@@ -380,7 +385,7 @@ export function emptyChargeRule(type) {
 
 function isSimpleRuleValid(rule) {
   if (rule.type === 'nil' || rule.type === 'actuals') return true
-  if (rule.type === 'max_of' || rule.type === 'min_of') return rule.options.length >= 2 && rule.options.every(isSimpleRuleValid)
+  if (rule.type === 'max_of' || rule.type === 'min_of') return rule.options.length >= 2 && rule.options.length <= 3 && rule.options.every(isSimpleRuleValid)
   return rule.value !== '' && !Number.isNaN(Number(rule.value))
 }
 
@@ -411,8 +416,10 @@ export function zoneFromPincode(pincode) {
 // cloneStandardCharges in data/clients.js) to a ₹ amount for a given AWB,
 // per the ~6 CHARGE_TYPES a pricing engine needs to understand. Returns null
 // for `actuals` (not pre-computable at booking time — billed later).
-export function resolveChargeAmount(charge, { chargeableWeightKg, baseFreight, codAmount = 0 }) {
+export function resolveChargeAmount(charge, { chargeableWeightKg, baseFreight, codAmount = 0, invoiceValue = 0 }) {
   switch (charge.type) {
+    case 'percent_of_invoice':
+      return round1((charge.value / 100) * invoiceValue)
     case 'flat_per_awb':
       return charge.value
     case 'per_kg':
@@ -422,9 +429,9 @@ export function resolveChargeAmount(charge, { chargeableWeightKg, baseFreight, c
     case 'percent_of_cod':
       return round1((charge.value / 100) * codAmount)
     case 'max_of':
-      return Math.max(...charge.options.map((o) => resolveChargeAmount(o, { chargeableWeightKg, baseFreight, codAmount })))
+      return Math.max(...charge.options.map((o) => resolveChargeAmount(o, { chargeableWeightKg, baseFreight, codAmount, invoiceValue })))
     case 'min_of':
-      return Math.min(...charge.options.map((o) => resolveChargeAmount(o, { chargeableWeightKg, baseFreight, codAmount })))
+      return Math.min(...charge.options.map((o) => resolveChargeAmount(o, { chargeableWeightKg, baseFreight, codAmount, invoiceValue })))
     case 'actuals':
       return null
     default:

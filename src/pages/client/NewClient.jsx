@@ -13,6 +13,7 @@ import RegionPincodeMappingModal from '../../components/RegionPincodeMappingModa
 import OdaListManager from '../../components/OdaListManager.jsx'
 import ClientRegionFlow from '../../components/ClientRegionFlow.jsx'
 import ClientRateCardFlow from '../../components/ClientRateCardFlow.jsx'
+import HigherLowerBuilder from '../../components/HigherLowerBuilder.jsx'
 import SavedPricingCard from '../../components/SavedPricingCard.jsx'
 import { ModeSelect } from '../../components/ModeSelect.jsx'
 import PricingSourceArt from '../../components/PricingSourceArt.jsx'
@@ -33,7 +34,7 @@ import { STATE_CITY_DIRECTORY, buildRegionsFromStandard, freshRegionId, REGION_T
 import { cloneDefaultOdaEntries, cloneDefaultOdaOverrides, cloneOdaRates, getDefaultOdaRate } from '../../data/odaPincodes.js'
 import { INDIAN_STATES, lookupPincode, STATE_TO_GST_CODE } from '../../data/geo.js'
 
-const CHARGE_RULE_UNITS = { flat_per_awb: '₹ / AWB', per_kg: '₹ / kg', percent_of_freight: '%', percent_of_cod: '%' }
+const CHARGE_RULE_UNITS = { flat_per_awb: '₹ / AWB', per_kg: '₹ / kg', percent_of_freight: '%', percent_of_cod: '%', percent_of_invoice: '%' }
 
 // Editable values for an already-typed charge rule (cloned from the
 // Additional Charges master when it was added to this client) — the rule's
@@ -42,28 +43,7 @@ const CHARGE_RULE_UNITS = { flat_per_awb: '₹ / AWB', per_kg: '₹ / kg', perce
 function ChargeValueFields({ rule, onChange }) {
   if (rule.type === 'nil') return <span className="text-xs text-slate-400">NIL</span>
   if (rule.type === 'actuals') return <span className="text-xs text-slate-400">Billed at actuals — no value to set</span>
-  if (rule.type === 'max_of' || rule.type === 'min_of') {
-    return (
-      <div className="flex flex-wrap items-center gap-1.5">
-        {rule.options.map((opt, i) => (
-          <span key={i} className="flex items-center gap-1.5">
-            {i > 0 && <span className="text-xs text-slate-400">or</span>}
-            <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-              {CHARGE_RULE_UNITS[opt.type]?.startsWith('₹') ? '₹' : ''}
-              <input
-                type="number"
-                value={opt.value}
-                onChange={(e) => onChange({ ...rule, options: rule.options.map((o, idx) => (idx === i ? { ...o, value: e.target.value } : o)) })}
-                className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 focus:outline focus:outline-2 focus:outline-brand-orange/40"
-              />
-              {opt.type === 'percent_of_freight' || opt.type === 'percent_of_cod' ? '%' : opt.type === 'per_kg' ? '/kg' : '/AWB'}
-            </span>
-          </span>
-        ))}
-        <span className="text-xs text-slate-400">whichever {rule.type === 'min_of' ? 'lower' : 'higher'}</span>
-      </div>
-    )
-  }
+  if (rule.type === 'max_of' || rule.type === 'min_of') return <HigherLowerBuilder rule={rule} onChange={onChange} compact />
   if (rule.type === 'range_by_weight') {
     return (
       <div className="space-y-1.5">
@@ -107,7 +87,7 @@ function ChargeValueFields({ rule, onChange }) {
         onChange={(e) => onChange({ ...rule, value: e.target.value })}
         className="w-20 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 focus:outline focus:outline-2 focus:outline-brand-orange/40"
       />
-      {rule.type === 'percent_of_freight' || rule.type === 'percent_of_cod' ? '%' : rule.type === 'per_kg' ? '/kg' : '/AWB'}
+      {rule.type === 'percent_of_freight' || rule.type === 'percent_of_cod' || rule.type === 'percent_of_invoice' ? '%' : rule.type === 'per_kg' ? '/kg' : '/AWB'}
     </span>
   )
 }
@@ -2073,7 +2053,7 @@ export default function NewClient() {
                               <label className="mb-2 block">
                                 <span className="mb-1 block text-[11px] font-medium text-slate-500">Rule</span>
                                 <select
-                                  value={selected.rule.type}
+                                  value={selected.rule.type === 'min_of' ? 'max_of' : selected.rule.type}
                                   onChange={(e) => updateChargeRule(selected.name, emptyChargeRule(e.target.value))}
                                   className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700 focus:outline focus:outline-2 focus:outline-brand-orange/40"
                                 >
