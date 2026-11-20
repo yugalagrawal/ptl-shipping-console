@@ -5,6 +5,9 @@ import { useAuth } from '../context/AuthContext.jsx'
 import Icon from './Icon.jsx'
 import flowLogo from '../assets/flow-logo.svg'
 
+// Modules that are almost function ready — shown with a tick in the sidebar.
+const READY_MODULES = ['client-module', 'partner-module', 'order-module', 'docket-module', 'master-module', 'user-module']
+
 function itemActiveClass(isActive) {
   return `group flex flex-1 items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${
     isActive ? 'bg-white/10 font-medium text-white' : 'text-slate-300/80 hover:bg-white/5 hover:text-white'
@@ -42,6 +45,14 @@ export default function Sidebar() {
 
   const visibleSystemInfo = can(SYSTEM_INFO_MODULE.key) ? SYSTEM_INFO_MODULE : null
 
+  // Ready (ticked) modules together first, then Birdview, then everything else.
+  const allModules = [...visibleModules, ...(visibleAdminModule ? [visibleAdminModule] : []), ...(visibleSystemInfo ? [visibleSystemInfo] : [])]
+  const orderedModules = [
+    ...READY_MODULES.map((k) => allModules.find((m) => m.key === k)).filter(Boolean),
+    ...allModules.filter((m) => m.key === 'dashboard'),
+    ...allModules.filter((m) => m.key !== 'dashboard' && !READY_MODULES.includes(m.key)),
+  ]
+
   return (
     <aside className="flex h-screen w-[260px] shrink-0 flex-col bg-brand-navy text-slate-300">
       <div className="px-5 pt-4 pb-3">
@@ -49,7 +60,7 @@ export default function Sidebar() {
       </div>
 
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
-        {[...visibleModules, ...(visibleAdminModule ? [visibleAdminModule] : []), ...(visibleSystemInfo ? [visibleSystemInfo] : [])].map((m) => {
+        {orderedModules.map((m) => {
           if (!m.children || m.to) {
             return (
               <NavLink key={m.key} to={m.to} end={m.end} className={({ isActive }) => itemActiveClass(isActive)}>
@@ -80,7 +91,15 @@ export default function Sidebar() {
                 <span className={groupHasActive ? 'text-brand-orange-light' : 'text-slate-400'}>
                   <Icon name={m.icon} />
                 </span>
-                <span className="flex-1 text-left font-medium">{m.label}</span>
+                <span className="flex flex-1 items-center gap-1.5 text-left font-medium">
+                  {m.label}
+                  {READY_MODULES.includes(m.key) && (
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-label="Almost function ready" role="img">
+                      <title>Almost function ready</title>
+                      <path d="M3 8.5 6.5 12 13 4.5" />
+                    </svg>
+                  )}
+                </span>
                 <span className={`transition-transform ${isOpen ? 'rotate-180' : ''}`}>
                   <Icon name="chevron" className="h-3.5 w-3.5 text-slate-500" />
                 </span>

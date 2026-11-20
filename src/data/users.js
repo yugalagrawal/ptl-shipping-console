@@ -293,6 +293,8 @@ export const CLIENT_USERS = [
   { email: 'ops@oriflame.com', name: 'Oriflame', contact: 'Anita Rao' },
   { email: 'logistics@nykaa.com', name: 'Nykaa', contact: 'Karan Sethi' },
   { email: 'scm@lenskart.com', name: 'Lenskart', contact: 'Divya Nair' },
+  // First-time login — account still has to be verified (GST/PAN) before shipping.
+  { email: 'hello@freshbrew.in', name: 'FreshBrew Foods', contact: 'Neha Kapoor', isNew: true },
 ]
 
 export const CLIENT_PERMISSIONS = ['dashboard', 'create-order', 'my-orders', 'trip-tracking', 'past-trips', 'invoicing']
@@ -307,6 +309,8 @@ export const PARTNER_USERS = [
   { email: 'ops@speedex.com', name: 'Speedex Logistics', contact: 'Rakesh Iyer' },
   { email: 'contact@bhiwandicargo.in', name: 'Bhiwandi Cargo Movers', contact: 'Suresh Patil' },
   { email: 'admin@nairfreight.com', name: 'Nair Freight Franchise', contact: 'Anitha Nair' },
+  // First-time login — has to verify the business before the portal opens up.
+  { email: 'hello@kavericarriers.in', name: 'Kaveri Carriers', contact: 'Mohan Das', isNew: true },
 ]
 
 export const PARTNER_PERMISSIONS = ['dashboard', 'trip-tracking', 'past-trips', 'invoicing']

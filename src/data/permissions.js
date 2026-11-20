@@ -68,6 +68,8 @@ export const FUNCTIONS = [
   { id: 'create-order.manage', label: 'Create / edit orders', module: 'Pickup Module' },
   { id: 'my-orders.view', label: 'View', module: 'Pickup Module' },
   { id: 'prs.view', label: 'View', module: 'Pickup Module' },
+  { id: 'quick-onboarding.view', label: 'View', module: 'Pickup Module' },
+  { id: 'quick-onboarding.manage', label: 'Quick-onboard clients', module: 'Pickup Module' },
 
   { id: 'delivery-dashboard.view', label: 'View', module: 'Delivery Module' },
   { id: 'create-delivery.view', label: 'View', module: 'Delivery Module' },
@@ -191,6 +193,7 @@ const RAW_TASKS = [
   { id: 'create-order', label: 'Create Pickup', module: 'Pickup Module', levels: { 'Read Only': 'create-order.view', 'Create': 'create-order.manage' } },
   { id: 'my-orders', label: 'Pickup Dashboard', module: 'Pickup Module', levels: { 'Read Only': 'my-orders.view' } },
   { id: 'prs', label: 'PRS (Pickup Run Sheet)', module: 'Pickup Module', levels: { 'Read Only': 'prs.view' } },
+  { id: 'quick-onboarding', label: 'Quick Onboarding', module: 'Pickup Module', levels: { 'Read Only': 'quick-onboarding.view', 'Create': 'quick-onboarding.manage' } },
   { id: 'delivery-dashboard', label: 'Delivery Dashboard', module: 'Delivery Module', levels: { 'Read Only': 'delivery-dashboard.view' } },
   { id: 'create-delivery', label: 'Create Delivery Request', module: 'Delivery Module', levels: { 'Read Only': 'create-delivery.view', 'Create': 'create-delivery.manage' } },
   { id: 'drs', label: 'DRS (Delivery Run Sheet)', module: 'Delivery Module', levels: { 'Read Only': 'drs.view' } },

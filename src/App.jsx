@@ -20,6 +20,9 @@ import PartnerConfiguration from './pages/partner/PartnerConfiguration.jsx'
 import PartnerProspects from './pages/partner/PartnerProspects.jsx'
 import PartnerEmailLogs from './pages/partner/PartnerEmailLogs.jsx'
 import CreatePickup from './pages/order/CreatePickup.jsx'
+import QuickOnboarding from './pages/order/QuickOnboarding.jsx'
+import ClientHome from './pages/client-portal/ClientHome.jsx'
+import PartnerHome from './pages/client-portal/PartnerHome.jsx'
 import MyOrders from './pages/order/MyOrders.jsx'
 import PRS from './pages/order/PRS.jsx'
 import DeliveryDashboard from './pages/delivery/DeliveryDashboard.jsx'
@@ -94,7 +97,10 @@ export default function App() {
         <Route path="/partner-module/configuration" element={<PartnerConfiguration />} />
         <Route path="/partner-module/prospects" element={<PartnerProspects />} />
         <Route path="/partner-module/email-logs" element={<PartnerEmailLogs />} />
+        <Route path="/portal" element={<ClientHome />} />
+        <Route path="/partner-portal" element={<PartnerHome />} />
         <Route path="/order-module/create-order" element={<CreatePickup />} />
+        <Route path="/order-module/quick-onboarding" element={<QuickOnboarding />} />
         <Route path="/order-module/my-orders" element={<MyOrders />} />
         <Route path="/order-module/prs" element={<PRS />} />
         <Route path="/delivery-module/dashboard" element={<DeliveryDashboard />} />

@@ -1,5 +1,6 @@
 import BackButton from '../../components/BackButton.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import Icon from '../../components/Icon.jsx'
 import { card, btnPrimary, btnSecondary } from '../../components/ui.js'
 import { ACTIVE_CLIENTS_SEED } from '../../data/clients.js'
@@ -8,12 +9,14 @@ import { goodsByHsn } from '../../data/goodsCatalog.js'
 import { CONTENT_TYPES, HAZARD_CLASSES } from '../../data/goodsOptions.js'
 import { PAYMENT_TERM, PAYMENT_TERM_LABEL, RISK_COVER, RISK_COVER_LABEL, POD_TYPE, POD_TYPE_LABEL } from '../../data/dockets.js'
 import { cftToKgFor } from '../../data/docketPricing.js'
+import { PRS_SEED } from '../../data/prs.js'
+import { FLEET_SEED } from '../../data/fleet.js'
 import { SegmentedControl, GoodsPicker, BoxSizeRows, emptyPackageRow } from '../docket/CreateDocket.jsx'
 import PersonNameFields from '../../components/PersonNameFields.jsx'
 import { joinName, splitName } from '../../utils/personName.js'
 import {
   PICKUPS_SEED, PICKUP_STATUS_LABEL, PICKUP_STATUS_BADGE, MINI_HUBS, createPickup,
-  PICKUP_TYPE, REPEAT_END_TYPE, createRecurringSeries, refreshPickupLocks, refreshRecurringWindows,
+  PICKUP_TYPE, PICKUP_STATUS, REPEAT_END_TYPE, createRecurringSeries, refreshPickupLocks, refreshRecurringWindows,
   RECURRING_WINDOW_DAYS, EDIT_LOCK_HOURS,
 } from '../../data/pickups.js'
 
@@ -136,7 +139,7 @@ function pillBtn(active) {
 // Search-as-you-type dropdown over a flat {id, label} list — used for Client
 // (below) instead of a plain <select>, since the client list is long enough
 // that scanning a native dropdown is slower than typing a few letters.
-function Typeahead({ label, value, onChange, options, placeholder, required }) {
+function Typeahead({ label, value, onChange, options, placeholder, required, footerAction }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState(value ?? '')
   // Filtering runs off this, not `query` — query starts pre-filled with the
@@ -181,6 +184,16 @@ function Typeahead({ label, value, onChange, options, placeholder, required }) {
                   {o.label}
                 </button>
               ))
+            )}
+            {footerAction && (
+              <button
+                type="button"
+                onClick={() => { setOpen(false); setQuery(value ?? ''); footerAction.onClick() }}
+                className="mt-1 flex w-full items-center gap-2 rounded-lg border-t border-slate-100 px-3 py-2.5 text-left text-sm font-medium text-brand-orange-dark hover:bg-orange-50"
+              >
+                <Icon name="plus" className="h-4 w-4" />
+                {footerAction.label}
+              </button>
             )}
           </div>
         </>
@@ -648,6 +661,297 @@ function validateBulkRow(record) {
   return { record, client, hub, errors }
 }
 
+// "Create New Client" from the pickup form: full onboarding is the normal
+// route; quick onboarding is a faded, not-recommended option for clients who
+// aren't onboarded yet (or are on a trial).
+function NewClientChoiceDialog({ onClose, onOnboard, onQuick }) {
+  useEffect(() => {
+    const esc = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [onClose])
+  return (
+    <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4" onClick={onClose}>
+      <div className="w-full max-w-md rounded-2xl bg-white shadow-soft" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">Create New Client</h3>
+            <p className="mt-0.5 text-xs text-slate-500">Pickups can be booked for onboarded clients. How do you want to add this one?</p>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Close">
+            <Icon name="close" className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="space-y-3 px-6 py-5">
+          <button type="button" onClick={onOnboard} className="flex w-full items-center gap-4 rounded-xl border border-brand-orange/40 bg-orange-50/50 px-4 py-3.5 text-left transition-colors hover:bg-orange-50">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-orange text-white"><Icon name="onboarding" className="h-5 w-5" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-slate-900">Onboard Client</span>
+              <span className="mt-0.5 block text-xs text-slate-500">Full onboarding — company, KYC, billing and pricing. Recommended.</span>
+            </span>
+            <Icon name="chevron" className="h-4 w-4 shrink-0 -rotate-90 text-slate-400" />
+          </button>
+          <button type="button" onClick={onQuick} className="flex w-full items-center gap-4 rounded-xl border border-slate-200 px-4 py-3.5 text-left opacity-60 transition-opacity hover:opacity-100">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500"><Icon name="user" className="h-5 w-5" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-slate-700">Quick onboarding <span className="font-medium text-slate-500">(Retail only)</span></span>
+              <span className="mt-0.5 block text-xs text-slate-500">Not recommended unless required — for pickups of clients who are not onboarded or want to try us for some time.</span>
+            </span>
+            <Icon name="chevron" className="h-4 w-4 shrink-0 -rotate-90 text-slate-400" />
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Read-only, visual summary of one of the client's recent pickups, opened from
+// the "Last 5 pickups" list: progress stepper, pickup → drop route, key figures.
+const DETAIL_STEPS = [
+  { label: 'Created', at: [PICKUP_STATUS.CREATED, PICKUP_STATUS.DRAFT] },
+  { label: 'Assigned', at: [PICKUP_STATUS.ASSIGNED] },
+  { label: 'Arrived', at: [PICKUP_STATUS.ARRIVED, PICKUP_STATUS.FAILED] },
+  { label: 'Picking up', at: [PICKUP_STATUS.STARTED, PICKUP_STATUS.IN_PROGRESS] },
+  { label: 'Completed', at: [PICKUP_STATUS.COMPLETED] },
+  { label: 'At Mini Hub', at: [PICKUP_STATUS.AT_HUB, PICKUP_STATUS.DROPPED] },
+]
+
+function DetailStepper({ status }) {
+  const cur = Math.max(DETAIL_STEPS.findIndex((st) => st.at.includes(status)), 0)
+  const failed = status === PICKUP_STATUS.FAILED
+  const allDone = status === PICKUP_STATUS.DROPPED
+  return (
+    <div className="grid grid-cols-6">
+      {DETAIL_STEPS.map((st, i) => {
+        const done = i < cur || allDone
+        const now = i === cur && !allDone
+        const bad = now && failed
+        return (
+          <div key={st.label} className="relative flex flex-col items-center">
+            {i < DETAIL_STEPS.length - 1 && <span className={`absolute left-1/2 top-3.5 h-0.5 w-full -translate-y-1/2 ${done ? 'bg-emerald-300' : 'bg-slate-200'}`} />}
+            <span className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-semibold ${
+              bad ? 'bg-rose-500 text-white' : done ? 'bg-emerald-500 text-white' : now ? 'bg-brand-orange text-white ring-4 ring-orange-100' : 'bg-slate-100 text-slate-400'
+            }`}>
+              {done ? <Icon name="approve" className="h-3.5 w-3.5" /> : bad ? '!' : i + 1}
+            </span>
+            <span className={`mt-1.5 whitespace-nowrap text-[11px] font-medium ${bad ? 'text-rose-600' : now ? 'text-slate-900' : done ? 'text-emerald-600' : 'text-slate-400'}`}>{bad ? 'Failed' : st.label}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function PickupDetailsDialog({ pickup: p, onClose, onOpenPrs }) {
+  useEffect(() => {
+    const esc = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [onClose])
+  const dests = p.details?.destinations ?? []
+  const variance = p.actualWeightKg && p.estWeightKg ? Math.round(((p.actualWeightKg - p.estWeightKg) / p.estWeightKg) * 100) : null
+  const pct = p.packagesCount ? Math.min(100, Math.round(((p.scannedCount ?? 0) / p.packagesCount) * 100)) : 0
+  const tile = 'rounded-xl bg-slate-50 px-4 py-3'
+  const tl = 'text-[11px] font-medium uppercase tracking-wider text-slate-400'
+  return (
+    <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4" onClick={onClose}>
+      <div className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-soft" onClick={(e) => e.stopPropagation()}>
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-brand-orange-dark"><Icon name="order" className="h-5 w-5" /></span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-semibold text-slate-900">{p.id}</h3>
+                <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${PICKUP_STATUS_BADGE[p.status]}`}>{PICKUP_STATUS_LABEL[p.status]}</span>
+              </div>
+              <div className="text-xs text-slate-500">{p.clientName} · {p.type === PICKUP_TYPE.RECURRING ? 'Recurring' : 'One-time'} pickup</div>
+            </div>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Close">
+            <Icon name="close" className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="space-y-5 overflow-y-auto px-6 py-5">
+          <div className="rounded-xl border border-slate-200 px-5 py-4"><DetailStepper status={p.status} /></div>
+
+          <div className="grid items-stretch gap-3 sm:grid-cols-[1fr_auto_1fr]">
+            <div className={tile}>
+              <div className={tl}>Pickup from</div>
+              <div className="mt-1 text-sm font-semibold text-slate-900">{p.consignor?.name}</div>
+              <div className="mt-0.5 text-xs text-slate-500">{[p.consignor?.address, p.consignor?.city, p.consignor?.pincode].filter(Boolean).join(', ')}</div>
+              {p.consignor?.phone && <div className="mt-1.5 text-xs font-medium tabular-nums text-slate-600">{p.consignor.phone}</div>}
+            </div>
+            <div className="flex flex-col items-center justify-center gap-1 px-1 text-slate-400">
+              <Icon name="truck" className="h-5 w-5" />
+              <span className="text-slate-300">→</span>
+              {p.prsId ? (
+                <button type="button" onClick={() => onOpenPrs(p.prsId)} className="whitespace-nowrap rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-brand-orange-dark ring-1 ring-slate-200 transition-colors hover:bg-orange-50" title="View run sheet">{p.prsId}</button>
+              ) : (
+                <span className="whitespace-nowrap text-[10px] font-medium text-slate-500">No PRS yet</span>
+              )}
+              {p.vehicle && <span className="whitespace-nowrap text-[10px] text-slate-400">{p.vehicle}</span>}
+            </div>
+            <div className={tile}>
+              <div className={tl}>Drop at</div>
+              <div className="mt-1 text-sm font-semibold text-slate-900">{p.dropMiniHubName || 'Not set yet'}</div>
+              <div className="mt-0.5 text-xs text-slate-500">Mini Hub</div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className={tile}>
+              <div className={tl}>Scheduled</div>
+              <div className="mt-1 text-sm font-semibold text-slate-900">{p.scheduledDate || '—'}</div>
+              <div className="text-xs text-slate-500">{p.scheduledTime || ''}</div>
+            </div>
+            <div className={tile}>
+              <div className={tl}>Est. weight</div>
+              <div className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{p.estWeightKg ?? '—'}<span className="ml-0.5 text-xs font-medium text-slate-400">kg</span></div>
+            </div>
+            <div className={tile}>
+              <div className={tl}>Actual weight</div>
+              <div className="mt-1 flex items-baseline gap-1.5">
+                <span className="text-lg font-semibold tabular-nums text-slate-900">{p.actualWeightKg ?? '—'}</span>
+                {p.actualWeightKg && <span className="text-xs font-medium text-slate-400">kg</span>}
+                {variance != null && <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${Math.abs(variance) > 10 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>{variance > 0 ? '+' : ''}{variance}%</span>}
+              </div>
+            </div>
+            <div className={tile}>
+              <div className={tl}>Packages</div>
+              {p.packagesCount ? (
+                <>
+                  <div className="mt-1 text-sm font-semibold tabular-nums text-slate-900">{p.scannedCount ?? 0}/{p.packagesCount} <span className="text-xs font-medium text-slate-400">scanned</span></div>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} /></div>
+                </>
+              ) : (
+                <div className="mt-1 text-sm font-semibold text-slate-900">{p.packagesEstimate ? `~${p.packagesEstimate}` : '—'}<span className="ml-1 text-xs font-medium text-slate-400">{p.packagesEstimate ? 'est.' : ''}</span></div>
+              )}
+            </div>
+          </div>
+          {p.details?.contentType && <p className="-mt-2 text-xs text-slate-400">Content: {p.details.contentType}</p>}
+
+          {dests.length > 0 && (
+            <div>
+              <div className={`${tl} mb-2`}>Consignees ({dests.length})</div>
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {dests.map((d, i) => (
+                  <li key={i} className="flex items-center gap-3 rounded-xl border border-slate-200 px-3 py-2.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-xs font-semibold text-sky-700">{(d.consignee.city || '?').slice(0, 2).toUpperCase()}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium text-slate-800">{d.consignee.name}</div>
+                      <div className="text-xs text-slate-400">{d.consignee.city}{d.consignee.pincode ? ` · ${d.consignee.pincode}` : ''}</div>
+                    </div>
+                    {d.boxes != null && <div className="shrink-0 text-right text-xs tabular-nums text-slate-500"><span className="font-semibold text-slate-700">{d.boxes}</span> boxes<br />{d.kg} kg</div>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Read-only run sheet summary, opened from a pickup's PRS chip.
+function PrsDetailsDialog({ prsId, onClose, onBack, onOpenPickup }) {
+  useEffect(() => {
+    const esc = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [onClose])
+  const prs = PRS_SEED.find((x) => x.id === prsId)
+  const tile = 'rounded-xl bg-slate-50 px-4 py-3'
+  const tl = 'text-[11px] font-medium uppercase tracking-wider text-slate-400'
+  if (!prs) return null
+  const pickups = prs.pickupIds.map((id) => PICKUPS_SEED.find((x) => x.id === id)).filter(Boolean)
+  const totalKg = pickups.reduce((a, x) => a + (Number(x.estWeightKg) || 0), 0)
+  const vehicle = FLEET_SEED.find((v) => v.id === prs.vehicleId)
+  const capMatch = (vehicle?.type ?? prs.vehicleLabel ?? '').match(/up to ([\d.]+)\s*T/i)
+  const capKg = capMatch ? Number(capMatch[1]) * 1000 : null
+  const util = capKg ? Math.min(100, Math.round((totalKg / capKg) * 100)) : null
+  const clients = [...new Set(pickups.map((x) => x.clientName))]
+  return (
+    <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4" onClick={onClose}>
+      <div className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-soft" onClick={(e) => e.stopPropagation()}>
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
+          <div className="flex items-center gap-3">
+            {onBack && (
+              <button type="button" onClick={onBack} className="-ml-2 flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800" aria-label="Back to pickup" title="Back to pickup">
+                <Icon name="arrow-left" className="h-4 w-4" />
+              </button>
+            )}
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700"><Icon name="truck" className="h-5 w-5" /></span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-semibold text-slate-900">{prs.id}</h3>
+                <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-medium text-sky-700">Generated</span>
+              </div>
+              <div className="text-xs text-slate-500">Pickup run sheet · {prs.hubName} · {prs.generatedAt}</div>
+            </div>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Close">
+            <Icon name="close" className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="space-y-5 overflow-y-auto px-6 py-5">
+          <div className="grid gap-3 sm:grid-cols-[1.4fr_1fr]">
+            <div className={tile}>
+              <div className={tl}>Vehicle & captain</div>
+              <div className="mt-1 text-sm font-semibold text-slate-900">{vehicle?.regNo ?? prs.vehicleLabel}</div>
+              <div className="text-xs text-slate-500">{vehicle?.type ?? ''}</div>
+              <div className="mt-2 flex items-center gap-2 text-sm">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-50 text-[11px] font-semibold text-brand-orange-dark">{(prs.driverName || '?').split(' ').map((w) => w[0]).slice(0, 2).join('')}</span>
+                <div>
+                  <div className="font-medium text-slate-800">{prs.driverName ?? 'Unassigned'}</div>
+                  {vehicle?.driverPhone && <div className="text-xs tabular-nums text-slate-400">{vehicle.driverPhone}</div>}
+                </div>
+              </div>
+            </div>
+            <div className={tile}>
+              <div className={tl}>Load</div>
+              <div className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{totalKg.toLocaleString('en-IN')}<span className="ml-0.5 text-xs font-medium text-slate-400">kg{capKg ? ` / ${capKg.toLocaleString('en-IN')}` : ''}</span></div>
+              {util != null && (
+                <>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200"><div className={`h-full rounded-full ${util > 85 ? 'bg-emerald-500' : util > 40 ? 'bg-sky-500' : 'bg-amber-400'}`} style={{ width: `${Math.max(util, 3)}%` }} /></div>
+                  <div className="mt-1 text-xs text-slate-500">{util}% utilised</div>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div className={tile}><div className={tl}>Pickups</div><div className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{pickups.length}</div></div>
+            <div className={tile}><div className={tl}>Clients</div><div className="mt-1 truncate text-sm font-semibold text-slate-900">{clients[0] ?? '—'}{clients.length > 1 ? ` +${clients.length - 1}` : ''}</div></div>
+            <div className={tile}><div className={tl}>Drop Mini Hub</div><div className="mt-1 truncate text-sm font-semibold text-slate-900">{prs.hubName}</div></div>
+          </div>
+
+          <div>
+            <div className={`${tl} mb-2`}>Pickups on this run sheet ({pickups.length})</div>
+            <ul className="space-y-2">
+              {pickups.map((x, i) => (
+                <li key={x.id}>
+                  <button type="button" onClick={() => onOpenPickup(x)} className="flex w-full items-center gap-3 rounded-xl border border-slate-200 px-3 py-2.5 text-left transition-colors hover:bg-slate-50">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-500">{i + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-medium text-slate-800">{x.id} <span className="font-normal text-slate-400">· {x.clientName}</span></div>
+                      <div className="truncate text-xs text-slate-400">{x.consignor.name} · {x.consignor.city}</div>
+                    </div>
+                    <span className="shrink-0 text-xs tabular-nums text-slate-500">{x.estWeightKg} kg</span>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${PICKUP_STATUS_BADGE[x.status]}`}>{PICKUP_STATUS_LABEL[x.status]}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function BulkPickupModal({ onClose, onCreated }) {
   const [fileName, setFileName] = useState('')
   const [rows, setRows] = useState(null)
@@ -733,6 +1037,37 @@ function BulkPickupModal({ onClose, onCreated }) {
           </label>
         </div>
 
+        {!rows && (
+          <div className="mt-5">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">CSV format</span>
+              <span className="text-xs text-slate-400"><span className="text-brand-orange-dark">*</span> required · scroll to see all columns</span>
+            </div>
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-max min-w-full text-xs">
+                <thead className="bg-slate-50 text-left text-[11px] font-medium uppercase tracking-wide text-slate-400">
+                  <tr>
+                    {BULK_COLUMNS.map((c) => (
+                      <th key={c} className="whitespace-nowrap px-3 py-2">
+                        {c}
+                        {BULK_REQUIRED_COLUMNS.includes(c) && <span className="ml-0.5 text-brand-orange-dark">*</span>}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="border-t border-slate-100 text-slate-600">
+                    {BULK_COLUMNS.map((c) => (
+                      <td key={c} className="whitespace-nowrap px-3 py-2">{BULK_SAMPLE_ROWS[0][c] || '—'}</td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-xs text-slate-400">Dates as YYYY-MM-DD, time as HH:MM. Client and drop Mini Hub names must match existing ones.</p>
+          </div>
+        )}
+
         {parseError && <p className="mt-3 text-sm text-rose-600">{parseError}</p>}
 
         {rows && !parseError && (
@@ -806,7 +1141,8 @@ export default function CreatePickup() {
     setVersion((v) => v + 1)
   }, [])
 
-  const [clientId, setClientId] = useState(ACTIVE_CLIENTS_SEED[0]?.id ?? '')
+  const routeLocation = useLocation()
+  const [clientId, setClientId] = useState(routeLocation.state?.clientId ?? ACTIVE_CLIENTS_SEED[0]?.id ?? '')
   const client = ACTIVE_CLIENTS_SEED.find((c) => c.id === clientId)
 
   const savedConsignors = useMemo(() => savedPickupAddressesForClient(clientId), [clientId, ordersSeed])
@@ -1047,6 +1383,11 @@ export default function CreatePickup() {
   const [insuredValue, setInsuredValue] = useState('')
 
   const [showConfirmed, setShowConfirmed] = useState(false)
+  const navigate = useNavigate()
+  const [showNewClient, setShowNewClient] = useState(false)
+  const [viewPickup, setViewPickup] = useState(null)
+  const [viewPrsId, setViewPrsId] = useState(null)
+  const [prsFrom, setPrsFrom] = useState(null)
   const [lastCreated, setLastCreated] = useState(null)
   const [showBulkModal, setShowBulkModal] = useState(false)
   const [bulkCreatedCount, setBulkCreatedCount] = useState(null)
@@ -1198,16 +1539,23 @@ export default function CreatePickup() {
         </button>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr,320px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className={`space-y-5 p-6 ${card}`}>
           <Typeahead
             label="Client"
             required
             value={client?.name ?? ''}
             onChange={handleClientChange}
-            options={ACTIVE_CLIENTS_SEED.map((c) => ({ id: c.id, label: c.name }))}
+            options={ACTIVE_CLIENTS_SEED.map((c) => ({ id: c.id, label: c.quick ? `${c.name} · Quick onboarded` : c.name }))}
             placeholder="Search clients…"
+            footerAction={{ label: 'Create New Client', onClick: () => setShowNewClient(true) }}
           />
+          {client?.quick && (
+            <div className="-mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-3.5 py-2 text-xs text-amber-800 ring-1 ring-amber-100">
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold">Quick onboarded · {client.quickStatus}</span>
+              <span>Retail customer on trial — needs full onboarding before contracting.</span>
+            </div>
+          )}
 
           <div>
             <span className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">
@@ -1735,7 +2083,7 @@ export default function CreatePickup() {
           ) : (
             <div className="divide-y divide-slate-100">
               {lastPickups.map((p) => (
-                <div key={p.id} className="flex items-center justify-between gap-2 py-2.5">
+                <button key={p.id} type="button" onClick={() => setViewPickup(p)} className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-2 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-slate-50">
                   <div>
                     <div className="text-sm font-medium text-slate-800">{p.id}</div>
                     <div className="text-xs text-slate-400">
@@ -1743,12 +2091,17 @@ export default function CreatePickup() {
                     </div>
                   </div>
                   <span className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-medium ${PICKUP_STATUS_BADGE[p.status]}`}>{PICKUP_STATUS_LABEL[p.status]}</span>
-                </div>
+                </button>
               ))}
             </div>
           )}
         </div>
       </div>
+
+      {showNewClient && <NewClientChoiceDialog onClose={() => setShowNewClient(false)} onOnboard={() => navigate('/client-module/onboarding/new')} onQuick={() => navigate('/order-module/quick-onboarding')} />}
+
+      {viewPickup && <PickupDetailsDialog pickup={viewPickup} onClose={() => setViewPickup(null)} onOpenPrs={(id) => { setPrsFrom(viewPickup); setViewPickup(null); setViewPrsId(id) }} />}
+      {viewPrsId && <PrsDetailsDialog prsId={viewPrsId} onClose={() => { setViewPrsId(null); setPrsFrom(null) }} onBack={prsFrom ? () => { setViewPrsId(null); setViewPickup(prsFrom); setPrsFrom(null) } : null} onOpenPickup={(pk) => { setViewPrsId(null); setPrsFrom(null); setViewPickup(pk) }} />}
 
       {showConfirmed && lastCreated && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4">

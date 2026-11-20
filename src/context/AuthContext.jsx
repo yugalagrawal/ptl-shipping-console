@@ -21,11 +21,17 @@ export function AuthProvider({ children }) {
   }
 
   function loginAsClient(clientUser) {
-    setUser({ persona: 'client', ...clientUser, permissions: CLIENT_PERMISSIONS })
+    // A brand-new client has to verify with GST/PAN before the portal unlocks.
+    setUser({ persona: 'client', ...clientUser, verified: !clientUser.isNew, permissions: CLIENT_PERMISSIONS })
+  }
+
+  // Used by both portals' "verify your business" step.
+  function verifyClient() {
+    setUser((u) => (u ? { ...u, verified: true } : u))
   }
 
   function loginAsPartner(partnerUser) {
-    setUser({ persona: 'partner', ...partnerUser, permissions: PARTNER_PERMISSIONS })
+    setUser({ persona: 'partner', ...partnerUser, verified: !partnerUser.isNew, permissions: PARTNER_PERMISSIONS })
   }
 
   // Profile picture is held on the signed-in user (data URL) so every Avatar
@@ -47,7 +53,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loginAsLtUser, loginAsClient, loginAsPartner, logout, can, hasFunction, setPhoto }}>
+    <AuthContext.Provider value={{ user, loginAsLtUser, loginAsClient, loginAsPartner, verifyClient, logout, can, hasFunction, setPhoto }}>
       {children}
     </AuthContext.Provider>
   )

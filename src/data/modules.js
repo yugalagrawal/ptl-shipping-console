@@ -47,6 +47,7 @@ export const MODULES = [
       { key: 'create-order', label: 'Create Pickup', to: '/order-module/create-order', icon: 'order', tagline: 'Book a pickup, generate its AWB, and schedule pickup.' },
       { key: 'my-orders', label: 'Pickup Dashboard', to: '/order-module/my-orders', icon: 'grid', tagline: 'Search, filter and act on every pickup across the network.' },
       { key: 'prs', label: 'PRS (Pickup Run Sheet)', to: '/order-module/prs', icon: 'grid', tagline: 'Generate and track the pickup run sheet for field executives.' },
+      { key: 'quick-onboarding', label: 'Quick Onboarding', to: '/order-module/quick-onboarding', icon: 'onboarding', tagline: 'Add a retail customer with minimum details so a pickup can be booked right away.' },
     ],
   },
   {

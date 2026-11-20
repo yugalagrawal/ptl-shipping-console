@@ -62,7 +62,11 @@ function ClientRowFields({ client }) {
           <Avatar name={client.name} size="sm" />
           <div>
             <div className="font-semibold text-slate-900">{client.name}</div>
-            <div className="text-[11px] tabular-nums text-slate-400">{clientCodeFor(client.id, (id) => CUSTOMER_GROUPS.find((g) => g.id === id)?.name)}</div>
+            {client.quick ? (
+              <span className="mt-0.5 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">Quick onboarded · {client.quickStatus}</span>
+            ) : (
+              <div className="text-[11px] tabular-nums text-slate-400">{clientCodeFor(client.id, (id) => CUSTOMER_GROUPS.find((g) => g.id === id)?.name)}</div>
+            )}
           </div>
         </div>
       </td>

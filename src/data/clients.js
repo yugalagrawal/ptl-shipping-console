@@ -600,3 +600,32 @@ function basePricings(client, rateCardName) {
     ...(EXTRA_PRICINGS_BY_CLIENT[client.name] ?? []).map((x) => ({ name: rateCardName(x.cardCode), isDefault: false, source: 'rate-card', cardCode: x.cardCode, discount: x.discount, modes: x.modes ?? [], intraRate: intraFor(x) })),
   ]
 }
+
+// Quick onboarding (Pickup Module) — the minimum needed to book a pickup hand
+// to hand for a Retail customer who isn't onboarded (or is on a trial). The
+// client is active for pickups straight away but carries a flag until it goes
+// through the normal Client Onboarding.
+export const QUICK_CLIENT_STATUS = 'Full onboarding pending'
+export function createQuickClient({ name, pocName, phone, email, address, pincode, city, state }) {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  const id = `quick-${slug}-${Math.floor(1000 + Math.random() * 9000)}`
+  const client = {
+    id,
+    name,
+    groupId: null,
+    gstin: '',
+    city,
+    state,
+    creditLimit: '₹—',
+    paymentType: 'Cash Customer',
+    quick: true,
+    quickStatus: QUICK_CLIENT_STATUS,
+    quickContact: { pocName, phone, email, address, pincode },
+    onboardedOn: 'Just now',
+    onboardedAt: new Date().toISOString(),
+    contractEnd: '',
+    ...seedClientPricing({ tier: 'Bronze' }),
+  }
+  ACTIVE_CLIENTS_SEED.unshift(client)
+  return client
+}

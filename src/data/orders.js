@@ -388,8 +388,15 @@ export function createOrder({
 // locations, so a repeat client can reuse "the same warehouse" instead of
 // retyping it — a deliberately lighter stand-in for Softpal's full address-
 // book (save/edit/manage addresses independent of any order).
+// Pickup addresses added outside order history (e.g. Quick Onboarding), per client.
+const EXTRA_PICKUP_ADDRESSES = {}
+export function addPickupAddressForClient(clientId, consignor) {
+  EXTRA_PICKUP_ADDRESSES[clientId] = [...(EXTRA_PICKUP_ADDRESSES[clientId] ?? []), consignor]
+}
+
 export function savedPickupAddressesForClient(clientId) {
   const seen = new Map()
+  ;(EXTRA_PICKUP_ADDRESSES[clientId] ?? []).forEach((c) => seen.set(`${c.name}|${c.pincode}`, c))
   ORDERS_SEED.filter((o) => o.clientId === clientId).forEach((o) => {
     const key = `${o.consignor.name}|${o.consignor.pincode}`
     if (!seen.has(key)) seen.set(key, o.consignor)

@@ -5,12 +5,16 @@ import { LT_USERS, CLIENT_USERS, PARTNER_USERS } from '../data/users.js'
 import { btnPrimary } from '../components/ui.js'
 import Icon from '../components/Icon.jsx'
 import flowLogo from '../assets/flow-logo.svg'
+import { ClientAltOptions, ClientMobileSignIn, ClientCreateAccount } from './ClientAuthFlows.jsx'
 
 export default function Login() {
   const [persona, setPersona] = useState('lt')
   const [email, setEmail] = useState(LT_USERS[0].email)
   const [step, setStep] = useState('email')
   const [code, setCode] = useState('')
+  // Client and Partner tabs: 'signin' | 'mobile' | 'create' — Google SSO / mobile OTP / first-time account (all dummy).
+  const [clientView, setClientView] = useState('signin')
+  const [busy, setBusy] = useState(false)
   const navigate = useNavigate()
   const { loginAsLtUser, loginAsClient, loginAsPartner } = useAuth()
 
@@ -19,6 +23,7 @@ export default function Login() {
 
   function handlePersonaChange(next) {
     setPersona(next)
+    setClientView('signin')
     setEmail(PERSONA_USERS[next][0].email)
   }
 
@@ -39,13 +44,33 @@ export default function Login() {
     } else {
       loginAsClient(CLIENT_USERS.find((u) => u.email === email))
     }
-    navigate('/user-module/my-profile')
+    navigate(persona === 'client' ? '/portal' : persona === 'partner' ? '/partner-portal' : '/user-module/my-profile')
+  }
+
+  // Dummy Google SSO: short pause, then straight in.
+  function googleThen(done) {
+    setBusy(true)
+    setTimeout(() => { setBusy(false); done() }, 900)
+  }
+  // Signs in the Client or Partner persona (dummy) and lands them on their home.
+  function enterPortal(account) {
+    if (persona === 'partner') {
+      loginAsPartner(account)
+      navigate('/partner-portal')
+    } else {
+      loginAsClient(account)
+      navigate('/portal')
+    }
+  }
+  function newClientUser({ biz, name }) {
+    const slug = biz.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'newclient'
+    return { email: `${name.split(' ')[0].toLowerCase()}@${slug}.in`, name: biz, contact: name, isNew: true }
   }
 
   const PERSONAS = [
     { id: 'lt', label: 'LT Team', icon: 'user' },
-    { id: 'partner', label: 'Partner', icon: 'partner' },
     { id: 'client', label: 'Client', icon: 'building' },
+    { id: 'partner', label: 'Partner', icon: 'partner' },
   ]
   const selected = options.find((u) => u.email === email)
 
@@ -137,7 +162,20 @@ export default function Login() {
           </div>
 
           <div className="rounded-2xl bg-white p-7 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_12px_32px_-8px_rgb(15_23_42/0.10)] ring-1 ring-slate-200/70">
-            {step === 'email' ? (
+            {persona !== 'lt' && step === 'email' && clientView === 'mobile' ? (
+              <ClientMobileSignIn
+                onBack={() => setClientView('signin')}
+                accountName={selected?.name}
+                onDone={() => enterPortal(options.find((u) => u.email === email))}
+              />
+            ) : persona !== 'lt' && step === 'email' && clientView === 'create' ? (
+              <ClientCreateAccount
+                onBack={() => setClientView('signin')}
+                busy={busy}
+                onGoogle={(d) => googleThen(() => enterPortal(newClientUser(d)))}
+                onMobileDone={(d) => enterPortal(newClientUser(d))}
+              />
+            ) : step === 'email' ? (
               <>
               <h2 className="text-[22px] font-semibold tracking-tight text-slate-900">Sign in to FLOW</h2>
               <p className="mt-1 text-sm text-slate-500">Choose how you're accessing FLOW.</p>
@@ -191,6 +229,14 @@ export default function Login() {
                   Continue
                 </button>
               </form>
+              {persona !== 'lt' && (
+                <ClientAltOptions
+                  busy={busy}
+                  onGoogle={() => googleThen(() => enterPortal(options.find((u) => u.email === email)))}
+                  onMobile={() => setClientView('mobile')}
+                  onCreate={() => setClientView('create')}
+                />
+              )}
               </>
             ) : (
             <>

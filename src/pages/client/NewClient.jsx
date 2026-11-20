@@ -947,7 +947,7 @@ export default function NewClient() {
   const [savedPricings, setSavedPricings] = useState([])
   const clientDisplayName = (tradeName || legalName).trim() || 'Client'
   const defaultPricingName = `${clientDisplayName} Default Pricing`
-  const pricingTitle = (p) => (p.isDefault ? defaultPricingName : p.pricingName)
+  const pricingTitle = (p) => (p.isDefault ? p.pricingName || defaultPricingName : p.pricingName)
   const takenPricingNames = savedPricings.map((p) => pricingTitle(p).trim().toLowerCase())
   const pricingNameDraftTrim = pricingNameDraft.trim()
   const pricingNameError = !pricingNameDraftTrim ? '' : takenPricingNames.includes(pricingNameDraftTrim.toLowerCase()) ? 'This client already has a pricing with this name.' : ''
@@ -955,7 +955,7 @@ export default function NewClient() {
   const [pricingModes, setPricingModes] = useState([])
   const [intraRate, setIntraRate] = useState('')
   const [intraByRegion, setIntraByRegion] = useState({})
-  const newPricingNameFields = () => ({ modes: pricingModes, ...(savedPricings.length === 0 || !pendingPricingName ? { isDefault: savedPricings.length === 0, pricingName: '' } : { isDefault: false, pricingName: pendingPricingName }) })
+  const newPricingNameFields = () => ({ modes: pricingModes, isDefault: savedPricings.length === 0, pricingName: pendingPricingName })
   const [expandedRegionCities, setExpandedRegionCities] = useState(null)
   const [regionCitySearch, setRegionCitySearch] = useState('')
 
@@ -1894,13 +1894,8 @@ export default function NewClient() {
                   type="button"
                   onClick={() => {
                     setPricingSource('')
-                    if (savedPricings.length === 0) {
-                      setPendingPricingName('')
-                      setShowAddPricing(true)
-                    } else {
-                      setPricingNameDraft('')
-                      setShowNamePricing(true)
-                    }
+                    setPricingNameDraft('')
+                    setShowNamePricing(true)
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-sm font-medium transition-colors ${
                     savedPricings.length > 0 ? 'border-slate-200 bg-white text-slate-400 hover:bg-slate-50 hover:text-slate-600' : 'border-slate-200 bg-white text-brand-orange-dark hover:bg-orange-50'
