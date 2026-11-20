@@ -823,6 +823,7 @@ export default function ClientPricingConfiguration() {
   const [showRateCardHistoryModal, setShowRateCardHistoryModal] = useState(false)
   const [draftMatrix, setDraftMatrix] = useState(null)
   const [draftIntra, setDraftIntra] = useState(null) // null = rule off, else string rate
+  const [draftIntraRegions, setDraftIntraRegions] = useState({}) // { regionName: string rate }
   const [additionalCharges, setAdditionalCharges] = useState(ADDITIONAL_CHARGES_MASTER)
   const [showNewChargeModal, setShowNewChargeModal] = useState(false)
   const [showRulesListModal, setShowRulesListModal] = useState(false)
@@ -1032,6 +1033,7 @@ export default function ClientPricingConfiguration() {
   function openUpdateRateCardModal() {
     setDraftMatrix(currentMatrix.map((row) => [...row]))
     setDraftIntra(selectedRateCard.intraRate == null ? null : String(selectedRateCard.intraRate))
+    setDraftIntraRegions(Object.fromEntries(Object.entries(selectedRateCard.intraByRegion ?? {}).map(([k, v]) => [k, String(v)])))
     setShowUpdateRateCardModal(true)
   }
 
@@ -1054,8 +1056,16 @@ export default function ClientPricingConfiguration() {
 
   const savedIntra = selectedRateCard.intraRate == null ? null : Number(selectedRateCard.intraRate)
   const draftIntraNum = draftIntra === null ? null : Number(draftIntra) || 0
+  const savedRegionRates = selectedRateCard.intraByRegion ?? {}
+  const draftRegionRates = draftIntra === null ? {} : Object.fromEntries(Object.entries(draftIntraRegions).filter(([, v]) => v !== '').map(([k, v]) => [k, Number(v)]))
+  const intraRegionChanges =
+    draftMatrix === null
+      ? []
+      : [...new Set([...Object.keys(savedRegionRates), ...Object.keys(draftRegionRates)])]
+          .filter((k) => savedRegionRates[k] !== draftRegionRates[k])
+          .map((k) => ({ origin: `Intra-city rate · ${k}`, dest: 'same city', from: savedRegionRates[k] ?? savedIntra ?? 0, to: draftRegionRates[k] ?? draftIntraNum ?? 0 }))
   const intraChanged = draftMatrix !== null && draftIntraNum !== savedIntra
-  const changeCount = draftChanges.length + (intraChanged ? 1 : 0)
+  const changeCount = draftChanges.length + (intraChanged ? 1 : 0) + intraRegionChanges.length
 
   function handleSaveRateCard() {
     // Clicking Save is an explicit confirm — even with nothing to record in
@@ -1066,8 +1076,8 @@ export default function ClientPricingConfiguration() {
       setShowUpdateRateCardModal(false)
       return
     }
-    const allChanges = [...draftChanges, ...(intraChanged ? [{ origin: 'Intra-city rate', dest: 'same city', from: savedIntra ?? 0, to: draftIntraNum ?? 0 }] : [])]
-    if (intraChanged) setRateCards((cards) => cards.map((c) => (c.id === selectedRateCard.id ? { ...c, intraRate: draftIntraNum } : c)))
+    const allChanges = [...draftChanges, ...(intraChanged ? [{ origin: 'Intra-city rate', dest: 'same city', from: savedIntra ?? 0, to: draftIntraNum ?? 0 }] : []), ...intraRegionChanges]
+    if (intraChanged || intraRegionChanges.length) setRateCards((cards) => cards.map((c) => (c.id === selectedRateCard.id ? { ...c, intraRate: draftIntraNum, intraByRegion: draftRegionRates } : c)))
     const today = todayISO()
     setRateCardHistory((history) => [
       ...history.map((v) => (v.effectiveTo === null ? { ...v, effectiveTo: today } : v)),
@@ -1543,7 +1553,7 @@ export default function ClientPricingConfiguration() {
         return (
           <Shell wide="max-w-5xl" title={`Update rate card · ${selectedRateCard.name}`} onClose={closeUpdateRateCardModal}>
             <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
-              <IntraRateField className="mb-3 rounded-xl bg-slate-50 px-3 py-2.5" restore="4" value={draftIntra} onChange={setDraftIntra} />
+              <IntraRateField className="mb-3 rounded-xl bg-slate-50 px-3 py-2.5" restore="4" value={draftIntra} onChange={setDraftIntra} regionNames={zones} byRegion={draftIntraRegions} onByRegionChange={setDraftIntraRegions} />
               <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-sm border border-brand-orange bg-brand-orange/10" />

@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import BackButton from '../../components/BackButton.jsx'
 import Icon from '../../components/Icon.jsx'
 import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import { card, btnPrimary } from '../../components/ui.js'
 import { BOX_MASTER, addBoxToMaster, updateBox } from '../../data/boxMaster.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 
-const inputCls = 'w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm tabular-nums focus:outline focus:outline-2 focus:outline-brand-orange/40'
+const inputCls = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm tabular-nums transition-colors focus:border-brand-orange focus:outline focus:outline-2 focus:outline-brand-orange/20'
 
 
 const C30 = 0.866
@@ -64,6 +65,12 @@ export default function BoxMaster() {
 
   return (
     <div className="space-y-5">
+      <div>
+        <BackButton />
+        <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Box Master</h1>
+        <p className="mt-0.5 text-xs text-slate-500">Standard carton sizes used to size pickups and dockets.</p>
+      </div>
+
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm text-slate-500">{BOX_MASTER.length} box sizes</span>
         <span className="inline-flex rounded-md bg-slate-100 p-0.5 text-xs font-semibold">
@@ -81,7 +88,7 @@ export default function BoxMaster() {
 
       {creating && (
         <div className={`flex flex-wrap items-end gap-3 p-4 ${card}`}>
-          <label className="block w-40"><span className="mb-1 block text-xs font-medium text-slate-500">Name</span><input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. Custom" className={inputCls} /></label>
+          <label className="block w-40"><span className="mb-1.5 block text-xs font-medium text-slate-600">Name</span><input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. Custom" className={inputCls} /></label>
           {[['l', 'Length'], ['b', 'Breadth'], ['h', 'Height']].map(([k, l]) => (
             <label key={k} className="block w-24"><span className="mb-1 block text-xs font-medium text-slate-500">{l} ({unit})</span><input type="number" min="1" value={draft[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} className={inputCls} /></label>
           ))}
@@ -91,7 +98,7 @@ export default function BoxMaster() {
       )}
 
       <div className={`overflow-hidden ${card}`}>
-        <div className={`${gridCls} border-b border-slate-300 bg-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-500`}>
+        <div className={`${gridCls} border-b border-slate-100 bg-slate-50 text-[11px] font-medium uppercase tracking-wider text-slate-400`}>
           {['#', 'Box', 'Name', `Length (${unit})`, `Breadth (${unit})`, `Height (${unit})`, ''].map((h, i) => <div key={i} className="px-3 py-2">{h}</div>)}
         </div>
         {BOX_MASTER.map((bx, i) => {

@@ -901,7 +901,17 @@ export default function PRS() {
         <div>
           <BackButton />
           <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">PRS (Pickup Run Sheet)</h1>
-          <p className="mt-0.5 text-xs text-slate-500">Batch ungrouped pickups into a run sheet, assign a vehicle, and hand it off for dispatch.</p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+            Batch ungrouped pickups into a run sheet, assign a vehicle, and hand it off for dispatch.
+            {tab === 'pending' && (
+              <span className="group relative inline-flex">
+                <Icon name="info" className="h-3.5 w-3.5 cursor-help text-slate-300 hover:text-slate-500" />
+                <span className="pointer-events-none absolute left-0 top-full z-20 mt-2 w-80 rounded-xl bg-slate-800 p-3.5 text-left text-[11px] font-normal leading-relaxed text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+                  Pickups are auto-grouped by their drop Mini Hub once it has {MIN_PICKUPS_TO_SUGGEST}+ waiting, and packed onto the nearest available vehicle up to its capacity. A pickup lands in Unassigned Pickups whenever it can't be auto-placed — not enough volume yet, no vehicle available, or a draft it was in got deleted.
+                </span>
+              </span>
+            )}
+          </p>
         </div>
         <button type="button" onClick={() => setShowCreateModal(true)} className={btnPrimary}>
           <Icon name="plus" className="h-4 w-4" />
@@ -925,13 +935,6 @@ export default function PRS() {
           onCancel={() => setConfirmingDraft(null)}
           onConfirm={handleConfirmGenerate}
         />
-      )}
-
-      {tab === 'pending' && (
-        <p className="flex items-center gap-1.5 text-xs text-slate-400">
-          <Icon name="info" className="h-3.5 w-3.5 shrink-0" />
-          Pickups are auto-grouped by their drop Mini Hub once it has {MIN_PICKUPS_TO_SUGGEST}+ waiting, and packed onto the nearest available vehicle up to its capacity. A pickup lands in Unassigned Pickups whenever it can't be auto-placed — not enough volume yet, no vehicle available, or a draft it was in got deleted.
-        </p>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">

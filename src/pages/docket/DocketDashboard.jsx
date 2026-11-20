@@ -19,7 +19,7 @@ const HOUR = 3600 * 1000
 const EWB_THRESHOLD = 50000
 const th = thCls.replace('px-6', 'px-3')
 const td = tdCls.replace('px-6', 'px-3')
-const inputCls = 'rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:outline focus:outline-2 focus:outline-brand-orange/40'
+const inputCls = 'rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 transition-colors focus:border-brand-orange focus:outline focus:outline-2 focus:outline-brand-orange/20'
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`
 const when = (ms) => new Date(ms).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -341,6 +341,7 @@ export default function DocketDashboard() {
         <div>
           <BackButton />
           <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Docket Dashboard</h1>
+          <p className="mt-0.5 text-xs text-slate-500">Track dockets raised from pickups, ready for trip.</p>
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={() => exportRows(rows)} className={btnSecondary}>
@@ -354,13 +355,13 @@ export default function DocketDashboard() {
         </div>
       </div>
 
-      <div className="flex gap-6 border-b border-slate-200">
+      <div className="flex w-fit gap-1 rounded-xl bg-slate-100 p-1">
         {tabs.map(([k, label, n]) => (
           <button
             key={k}
             type="button"
             onClick={() => { setTab(k); setSelected(new Set()); pg.setPage(1) }}
-            className={`-mb-px flex items-center gap-2 border-b-2 px-1 pb-2.5 text-sm font-medium transition-colors ${tab === k ? 'border-brand-orange text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
+            className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${tab === k ? 'bg-white text-slate-900 shadow-soft' : 'text-slate-500 hover:text-slate-700'}`}
           >
             {label}
             <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${tab === k ? 'bg-brand-orange/10 text-brand-orange-dark' : 'bg-slate-100 text-slate-500'}`}>{n}</span>

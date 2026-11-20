@@ -40,6 +40,7 @@ export default function SavedPricingCard({ p, index, title, defaultOpen = false,
             {p.intraRate != null && (
               <span>
                 Intra-city <span className="font-semibold text-slate-700">₹{fmt(p.intraRate)}</span> per kg
+                {Object.keys(p.intraByRegion ?? {}).length > 0 && <span className="text-slate-400"> · {Object.keys(p.intraByRegion).length} regions differ</span>}
               </span>
             )}
           </span>

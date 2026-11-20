@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from '../../components/Icon.jsx'
 import HubServiceabilityModal from '../../components/HubServiceabilityModal.jsx'
-import { card, thCls } from '../../components/ui.js'
+import { card, thCls, btnPrimary, btnSecondary } from '../../components/ui.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { PINCODES, rangeKey } from '../../data/geography.js'
 import { LOGISTICS_ROWS, REGION_COLORS } from '../../data/logistics.js'
@@ -139,7 +139,7 @@ function NodeSearch({ nodes, onSelect }) {
         onChange={(e) => { setQuery(e.target.value); setOpen(true) }}
         onFocus={() => setOpen(true)}
         placeholder="Search a State, City, Pincode, Region, Zone or Hub…"
-        className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm text-slate-700 placeholder:text-slate-400 focus:outline focus:outline-2 focus:outline-brand-orange/40"
+        className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm text-slate-700 placeholder:text-slate-400 transition-colors focus:border-brand-orange focus:outline focus:outline-2 focus:outline-brand-orange/20"
       />
       {open && coords && createPortal(
         <div
@@ -246,7 +246,7 @@ function EditModal({ title, columns, value, onChange, onSave, onCancel, rows, sa
             type="button"
             onClick={onSave}
             disabled={saveDisabled}
-            className="rounded-lg bg-brand-orange px-3.5 py-2 text-sm font-medium text-white hover:bg-brand-orange-dark disabled:opacity-40"
+            className={`${btnPrimary} !py-2 disabled:cursor-not-allowed disabled:opacity-40`}
           >
             Save
           </button>
@@ -286,14 +286,14 @@ function SheetModal({ title, columns, rows, onClose, onEdit, onServiceability })
             <button
               type="button"
               onClick={() => exportCSV(title.toLowerCase().replace(/\s+/g, '-'), columns, rows)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+              className={`${btnSecondary} !px-2.5 !py-1.5 text-xs`}
             >
               <Icon name="download" className="h-3.5 w-3.5" /> CSV
             </button>
             <button
               type="button"
               onClick={() => exportPDF(title, columns, rows)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+              className={`${btnSecondary} !px-2.5 !py-1.5 text-xs`}
             >
               <Icon name="file" className="h-3.5 w-3.5" /> PDF
             </button>
@@ -479,7 +479,7 @@ export default function MappingLadder() {
         <div>
           <BackButton />
           <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Logistics Ladder</h1>
-          <p className="mt-1 text-sm text-slate-500 whitespace-nowrap">Search any State, City, Region or Hub and see its full mapping.{!canManage && ' Read-only.'}</p>
+          <p className="mt-0.5 text-xs text-slate-500">Search any State, City, Region or Hub and see its full mapping.{!canManage && ' Read-only.'}</p>
         </div>
       </div>
 

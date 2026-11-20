@@ -18,7 +18,7 @@ const th = thCls.replace('px-6', 'px-3')
 const td = tdCls.replace('px-6', 'px-3')
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`
 const when = (ms) => new Date(ms).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
-const inputCls = 'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline focus:outline-2 focus:outline-brand-orange/40 disabled:bg-slate-50 disabled:text-slate-400'
+const inputCls = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 transition-colors focus:border-brand-orange focus:outline focus:outline-2 focus:outline-brand-orange/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400'
 
 function Field({ label, hint, children, className = '' }) {
   return (
@@ -593,6 +593,7 @@ export default function EwayBill() {
       <div>
         <BackButton />
         <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">E-way Bill Console</h1>
+        <p className="mt-0.5 text-xs text-slate-500">Create, fetch and manage e-way bills for dockets.</p>
       </div>
 
       <div className="flex gap-2 rounded-xl bg-slate-100 p-1 text-sm sm:w-fit">

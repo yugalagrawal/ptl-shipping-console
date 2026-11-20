@@ -41,13 +41,13 @@ function Field({ label, hint, className = '', dense, ...props }) {
     <label className={`block ${className}`}>
       {(label || hint) && (
         <span className="mb-1.5 flex items-baseline justify-between gap-2">
-          <span className="text-xs font-medium text-slate-500">{label}</span>
+          <span className="text-xs font-medium text-slate-600">{label}</span>
           {hint && <span className="text-[10px] text-slate-400">{hint}</span>}
         </span>
       )}
       <input
         {...props}
-        className={`w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline focus:outline-2 focus:outline-brand-orange/40 ${dense ? 'py-1.5' : 'py-2.5'}`}
+        className={`w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-800 placeholder:text-slate-400 transition-colors focus:border-brand-orange focus:outline focus:outline-2 focus:outline-brand-orange/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 ${dense ? 'py-1.5' : 'py-2'}`}
       />
     </label>
   )
@@ -402,7 +402,7 @@ export function GoodsPicker({ value, onChange, onPick, inputRef, placeholder = '
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 120)}
         placeholder={placeholder}
-        className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline focus:outline-2 focus:outline-brand-orange/40"
+        className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 transition-colors focus:border-brand-orange focus:outline focus:outline-2 focus:outline-brand-orange/20"
         aria-label="Goods description"
       />
       {open && results.length > 0 && (
@@ -455,7 +455,7 @@ function EwayGenerateForm({ initial, onGenerated, onCancel }) {
         <Field label="Pincode *" value={v.consigneePincode} onChange={set('consigneePincode')} maxLength={6} />
         <Field label="City / place *" value={v.consigneeCity} onChange={set('consigneeCity')} />
         <label className="block">
-          <span className="mb-1.5 block text-xs font-medium text-slate-500">State *</span>
+          <span className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">State<span className="text-brand-orange-dark">*</span></span>
           <select value={v.consigneeState} onChange={set('consigneeState')} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 focus:outline focus:outline-2 focus:outline-brand-orange/40">
             <option value="">Select</option>
             {INDIAN_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -1862,6 +1862,7 @@ export default function CreateDocket() {
           <div>
             <BackButton />
             <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Create Docket</h1>
+            <p className="mt-0.5 text-xs text-slate-500">Manually raise a docket for a pickup — one docket per e-way bill.</p>
           </div>
 
           <PickupSearch onSelect={handleSelect} />

@@ -1,9 +1,8 @@
 import BackButton from '../../components/BackButton.jsx'
-import { useState } from 'react'
-import Avatar from '../../components/Avatar.jsx'
+import { useEffect, useState } from 'react'
 import Icon from '../../components/Icon.jsx'
 import PartnerOnboardingSummary from '../../components/PartnerOnboardingSummary.jsx'
-import { card } from '../../components/ui.js'
+import { PAGE_SIZE, hoursAgo, sortRows, ClientTile, SearchBox, SortMenu, Pager, Empty } from '../../components/clientList.jsx'
 import {
   PENDING_PARTNERS_SEED,
   PARTNER_APPROVAL_STAGE_LABEL,
@@ -116,6 +115,9 @@ export default function PartnerApprovals() {
   const [expandedId, setExpandedId] = useState(null)
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState('mine')
+  const [sortMode, setSortMode] = useState('recent')
+  const [page, setPage] = useState(1)
+  useEffect(() => setPage(1), [tab, query, sortMode])
 
   // Single stage, so "Your Pending Approvals" is just everything waiting —
   // there's no other-stage split like Client Approvals' Sales/Finance rows.
@@ -133,7 +135,12 @@ export default function PartnerApprovals() {
     tab === 'status' ? myOpenCorrections.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase())) : []
   const statusCount = myOpenCorrections.length
   const totalRowCount = tab === 'mine' ? rows.length : myOpenCorrections.length
-  const visibleRowCount = tab === 'mine' ? filteredPending.length : filteredCorrections.length
+  const pendingItems = filteredPending.map((p) => ({ kind: 'pending', key: p.id, name: p.organisationName, age: hoursAgo(p.submittedAt), partner: p }))
+  const correctionItems = filteredCorrections.map((a) => ({ kind: 'correction', key: a.id, name: a.name, age: hoursAgo(a.createdAt), a }))
+  const items = sortRows([...correctionItems, ...pendingItems], sortMode, (i) => i.age)
+  const pageItems = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const tabBtn = (active) =>
+    `rounded-lg px-4 py-2 text-sm font-medium transition-colors ${active ? 'bg-white text-slate-900 shadow-soft' : 'text-slate-500 hover:text-slate-700'}`
 
   function sendForCorrection(partner, comment) {
     requestPartnerCorrection(partner.id, comment)
@@ -148,97 +155,97 @@ export default function PartnerApprovals() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-5">
       <div>
         <BackButton />
         <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Partner Approvals</h1>
-        <p className="mt-0.5 text-xs text-slate-500">Supply Admin reviews a partner's onboarding details before it goes active.</p>
+        <p className="mt-0.5 text-xs text-slate-500">Review partner details, check approval statuses, and approve partners to make them active.</p>
       </div>
 
-      <div className="flex gap-2 rounded-xl bg-slate-100 p-1 text-sm sm:w-fit">
-        <button
-          type="button"
-          onClick={() => { setTab('mine'); setExpandedId(null) }}
-          className={`rounded-lg px-4 py-2 font-medium transition-colors ${tab === 'mine' ? 'bg-white text-slate-900 shadow-soft' : 'text-slate-500 hover:text-slate-700'}`}
-        >
-          Your Pending Approvals <span className="text-slate-400">({myRows.length})</span>
+      <div className="flex w-fit gap-1 rounded-xl bg-slate-100 p-1">
+        <button type="button" onClick={() => { setTab('mine'); setExpandedId(null) }} className={tabBtn(tab === 'mine')}>
+          Your Pending Approvals <span className="ml-1 text-slate-400">{myRows.length}</span>
         </button>
-        <button
-          type="button"
-          onClick={() => { setTab('status'); setExpandedId(null) }}
-          className={`rounded-lg px-4 py-2 font-medium transition-colors ${tab === 'status' ? 'bg-white text-slate-900 shadow-soft' : 'text-slate-500 hover:text-slate-700'}`}
-        >
-          Approval Status <span className="text-slate-400">({statusCount})</span>
+        <button type="button" onClick={() => { setTab('status'); setExpandedId(null) }} className={tabBtn(tab === 'status')}>
+          Approval Status <span className="ml-1 text-slate-400">{statusCount}</span>
         </button>
       </div>
 
-      <div className="relative max-w-sm">
-        <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by partner name…"
-          className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline focus:outline-2 focus:outline-brand-orange/40"
-        />
-      </div>
+      <div className="rounded-2xl bg-white shadow-soft ring-1 ring-slate-200/70">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <SearchBox value={query} onChange={setQuery} placeholder="Search by partner name…" />
+          <SortMenu value={sortMode} onChange={setSortMode} />
+        </div>
 
-      <div className="space-y-3">
-        {totalRowCount === 0 ? (
-          <div className={`p-8 text-center text-sm text-slate-400 ${card}`}>
-            {tab === 'mine'
-              ? 'Nothing waiting on your approval.'
-              : "Nothing to track — you'll see it here if you send a correction back. Recently activated partners are in My Partners."}
-          </div>
-        ) : visibleRowCount === 0 ? (
-          <div className={`p-8 text-center text-sm text-slate-400 ${card}`}>No matches for "{query}".</div>
-        ) : null}
-        {tab === 'status' &&
-          filteredCorrections.map((a) => (
-            <div key={a.id} className={`p-5 ${card}`}>
-              <div className="flex items-center gap-3">
-                <Avatar name={a.name} size="sm" />
-                <div className="min-w-0 flex-1">
-                  <div className="font-medium text-slate-800">{a.name}</div>
-                  <div className="text-xs text-slate-400">Correction sent {a.createdAt} · waiting on {a.owner}</div>
-                </div>
-                <span className="shrink-0 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700">Correction Requested</span>
-              </div>
-              {a.correctionComment && <p className="mt-2.5 text-sm text-slate-600">"{a.correctionComment}"</p>}
-            </div>
-          ))}
-        {filteredPending.map((partner) => {
-          const isOpen = expandedId === partner.id
-          return (
-            <div key={partner.id} className={`overflow-hidden ${card}`}>
-              <button
-                type="button"
-                onClick={() => setExpandedId(isOpen ? null : partner.id)}
-                className="flex w-full items-center gap-3 px-5 py-4 text-left"
-              >
-                <Avatar name={partner.organisationName} size="sm" />
-                <div className="min-w-0 flex-1">
-                  <div className="font-medium text-slate-800">{partner.organisationName}</div>
-                  <div className="text-xs text-slate-400">
-                    {partner.city} · {partner.type} · submitted by {partner.submittedBy} · {partner.submittedAt}
+        <div className="border-t border-slate-100">
+          {totalRowCount === 0 ? (
+            <Empty
+              title={tab === 'mine' ? 'Nothing waiting on your approval' : 'Nothing to track'}
+              hint={tab === 'status' ? "You'll see it here if you send a correction back. Recently activated partners are in My Partners." : undefined}
+            />
+          ) : !items.length ? (
+            <Empty title={`No matches for "${query}"`} />
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {pageItems.map((item) => {
+                if (item.kind === 'correction') {
+                  const a = item.a
+                  return (
+                    <div key={`c-${a.id}`} className="px-5 py-4">
+                      <div className="flex items-center gap-4">
+                        <ClientTile name={a.name} />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-sm font-medium text-slate-900">{a.name}</div>
+                          <div className="mt-0.5 text-xs text-slate-400">Correction sent {a.createdAt} · waiting on {a.owner}</div>
+                          {a.correctionComment && (
+                            <div className="mt-2 inline-flex max-w-full items-center rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700">
+                              <span className="truncate">{a.correctionComment}</span>
+                            </div>
+                          )}
+                        </div>
+                        <span className="shrink-0 rounded-full bg-rose-50 px-3 py-1 text-xs font-medium text-rose-700">Correction Requested</span>
+                        <Icon name="chevron" className="h-4 w-4 shrink-0 -rotate-90 text-transparent" />
+                      </div>
+                    </div>
+                  )
+                }
+                const partner = item.partner
+                const isOpen = expandedId === partner.id
+                return (
+                  <div key={partner.id} className={isOpen ? 'bg-slate-50/40' : ''}>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedId(isOpen ? null : partner.id)}
+                      className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-slate-50/70"
+                    >
+                      <ClientTile name={partner.organisationName} />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-medium text-slate-900">{partner.organisationName}</div>
+                        <div className="mt-0.5 text-xs text-slate-400">
+                          {partner.city} · {partner.type} · submitted by {partner.submittedBy} · {partner.submittedAt}
+                        </div>
+                      </div>
+                      <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${PARTNER_APPROVAL_STAGE_BADGE[partner.approvalStage]}`}>
+                        {PARTNER_APPROVAL_STAGE_LABEL[partner.approvalStage]}
+                      </span>
+                      <Icon name="chevron" className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : '-rotate-90'}`} />
+                    </button>
+                    {isOpen && (
+                      <SupplyReviewPanel
+                        partner={partner}
+                        canApprove={canApprove}
+                        onApprove={() => approvePartnerRow(partner)}
+                        onRequestCorrection={(comment) => sendForCorrection(partner, comment)}
+                      />
+                    )}
                   </div>
-                </div>
-                <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium ${PARTNER_APPROVAL_STAGE_BADGE[partner.approvalStage]}`}>
-                  {PARTNER_APPROVAL_STAGE_LABEL[partner.approvalStage]}
-                </span>
-                <Icon name="chevron" className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-              </button>
-              {isOpen && (
-                <SupplyReviewPanel
-                  partner={partner}
-                  canApprove={canApprove}
-                  onApprove={() => approvePartnerRow(partner)}
-                  onRequestCorrection={(comment) => sendForCorrection(partner, comment)}
-                />
-              )}
+                )
+              })}
             </div>
-          )
-        })}
+          )}
+        </div>
+
+        <Pager total={items.length} page={page} onPage={setPage} />
       </div>
     </div>
   )

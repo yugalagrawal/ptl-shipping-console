@@ -2,7 +2,7 @@ import BackButton from '../../components/BackButton.jsx'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../../components/Icon.jsx'
-import { card } from '../../components/ui.js'
+import { card, btnPrimary } from '../../components/ui.js'
 import {
   PICKUPS_SEED, PICKUP_STATUS, PICKUP_STATUS_LABEL, PICKUP_STATUS_BADGE, PICKUP_TYPE, refreshPickupLocks, markPickupArrived, markReachedAtMiniHub,
 } from '../../data/pickups.js'
@@ -158,16 +158,17 @@ export default function MyOrders() {
           <div>
             <BackButton />
             <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Pickup Dashboard</h1>
+            <p className="mt-0.5 text-xs text-slate-500">Search, filter and act on every pickup across the network.</p>
           </div>
-          <div className="flex rounded-lg border border-slate-200 bg-white p-0.5 text-[13px] font-medium">
+          <div className="flex gap-1 rounded-xl bg-slate-100 p-1 text-[13px] font-medium">
             {[['charts', 'Charts'], ['performance', 'Performance']].map(([k, l]) => (
               <button key={k} type="button" onClick={() => setView((v) => (v === k ? null : k))}
-                className={`rounded-md px-3 py-1 transition-colors ${view === k ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{l}</button>
+                className={`rounded-lg px-3 py-1.5 transition-colors ${view === k ? 'bg-white text-slate-900 shadow-soft' : 'text-slate-500 hover:text-slate-700'}`}>{l}</button>
             ))}
           </div>
         </div>
-        <Link to="/order-module/create-order" className="inline-flex items-center gap-1 rounded-lg bg-brand-orange px-3 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-brand-orange-dark">
-          <Icon name="plus" className="h-3.5 w-3.5" />Create pickup
+        <Link to="/order-module/create-order" className={btnPrimary}>
+          <Icon name="plus" className="h-4 w-4" />Create pickup
         </Link>
       </div>
 
@@ -195,7 +196,7 @@ export default function MyOrders() {
             if (v === 'custom') setCustomRange(true)
             else { setCustomRange(false); setF(datePreset(v)) }
           }}
-          className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 focus:outline focus:outline-2 focus:outline-brand-orange/40"
+          className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 focus:outline focus:outline-2 focus:outline-brand-orange/40"
         >
           {DATE_RANGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           <option value="custom">Custom range</option>
@@ -217,7 +218,7 @@ export default function MyOrders() {
             value={query}
             onChange={(e) => { setQuery(e.target.value); setPage(0) }}
             placeholder="Search pickup ID, client, pincode, PRS, vehicle, docket…"
-            className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-8 text-[13px] text-slate-800 placeholder:text-slate-400 focus:outline focus:outline-2 focus:outline-brand-orange/40"
+            className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-8 text-[13px] text-slate-800 placeholder:text-slate-400 focus:outline focus:outline-2 focus:outline-brand-orange/40"
           />
           {query && <button type="button" onClick={() => setQuery('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><Icon name="close" className="h-3.5 w-3.5" /></button>}
         </div>
@@ -339,9 +340,9 @@ export default function MyOrders() {
             <select value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(0) }} className="h-8 rounded-md border border-slate-200 bg-white px-2 text-[13px]">
               {[10, 20, 50, 100].map((n) => <option key={n} value={n}>{n} / page</option>)}
             </select>
-            <button type="button" disabled={safePage === 0} onClick={() => setPage(safePage - 1)} className="h-8 rounded-md border border-slate-200 px-3 hover:bg-slate-50 disabled:opacity-30">Prev</button>
-            <span className="tabular-nums">{safePage + 1} / {pages}</span>
-            <button type="button" disabled={safePage >= pages - 1} onClick={() => setPage(safePage + 1)} className="h-8 rounded-md border border-slate-200 px-3 hover:bg-slate-50 disabled:opacity-30">Next</button>
+            <button type="button" disabled={safePage === 0} onClick={() => setPage(safePage - 1)} className="flex h-8 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-slate-500 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Prev</button>
+            <span className="min-w-[44px] text-center font-medium tabular-nums text-slate-700">{safePage + 1} / {pages}</span>
+            <button type="button" disabled={safePage >= pages - 1} onClick={() => setPage(safePage + 1)} className="flex h-8 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-slate-500 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">Next</button>
           </div>
         </div>
       </div>

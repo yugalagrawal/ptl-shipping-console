@@ -28,9 +28,9 @@ export const MODULES = [
     key: 'partner-module',
     label: 'Partner Module',
     icon: 'partner',
-    tagline: 'Onboard and manage the Agents, Co-loaders, Franchise and 3rd Party partners that work with us.',
+    tagline: 'Onboard and manage the partners that work with us.',
     children: [
-      { key: 'partner-onboarding', label: 'Partner Onboarding', to: '/partner-module/onboarding', icon: 'onboarding', tagline: 'Onboard a new Agent, Co-loader, Franchise or 3rd Party.' },
+      { key: 'partner-onboarding', label: 'Partner Onboarding', to: '/partner-module/onboarding', icon: 'onboarding', tagline: 'Onboard a new partner.' },
       { key: 'partner-approvals', label: 'Partner Approvals', to: '/partner-module/approvals', icon: 'approve', tagline: 'Review and approve a partner before they go live.' },
       { key: 'my-partners', label: 'My Partners', to: '/partner-module/my-partners', icon: 'building', tagline: 'Every onboarded partner, in one list.' },
       { key: 'partner-configuration', label: 'Partner Configuration', to: '/partner-module/configuration', icon: 'grid', tagline: 'Standard terms and configuration for every partner.' },

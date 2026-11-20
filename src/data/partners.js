@@ -39,6 +39,24 @@ export const PARTNERS = [
     status: 'Active',
     onboardedOn: '02 Jan 2026',
     onboardedAt: '2026-01-02',
+    kycDocsCount: 2,
+    kycDocsTotal: 2,
+    details: {
+      partner: {
+        partnerType: 'Co-loader', partnerName: 'Speedex Logistics', pan: 'AAACS4521K', partnerPaymentType: 'Credit Partner',
+        legalName: 'Speedex Logistics Pvt Ltd', address: 'Plot 14, Ambattur Industrial Estate', pincode: '600058', city: 'Chennai', state: 'Tamil Nadu',
+        bankAccountName: 'Speedex Logistics Pvt Ltd', bankAccountNumber: '31240098712345', ifscCode: 'HDFC0001234',
+      },
+      contact: { pocName: 'Rakesh Iyer', pocPhoneCode: '🇮🇳 +91', pocMobile: '9900011122', pocEmail: 'ops@speedex.com' },
+      identifications: [
+        { id: 1, idNumber: '33AAACS4521K1Z8', country: 'India', address: 'Plot 14, Ambattur Industrial Estate', pincode: '600058', city: 'Chennai', state: 'Tamil Nadu', document: dummyFile('gstin-chennai.pdf') },
+      ],
+      billing: { contractStart: '2026-01-02', contractEnd: '2027-01-01', billingPeriod: 'Fortnightly' },
+      documents: [
+        { id: 1, type: 'PAN Card', file: dummyFile('pan-card.pdf') },
+        { id: 2, type: 'GST Certificate', file: dummyFile('gst-certificate.pdf') },
+      ],
+    },
   },
   {
     id: 'PTR-002',
@@ -51,6 +69,24 @@ export const PARTNERS = [
     status: 'Active',
     onboardedOn: '18 Nov 2025',
     onboardedAt: '2025-11-18',
+    kycDocsCount: 2,
+    kycDocsTotal: 2,
+    details: {
+      partner: {
+        partnerType: 'Agent', partnerName: 'Bhiwandi Cargo Movers', pan: 'AABCB7733M', partnerPaymentType: 'Credit Partner',
+        legalName: 'Bhiwandi Cargo Movers LLP', address: 'Gala 6, Kalher Godown Complex', pincode: '421302', city: 'Bhiwandi', state: 'Maharashtra',
+        bankAccountName: 'Bhiwandi Cargo Movers LLP', bankAccountNumber: '50200087654321', ifscCode: 'HDFC0000456',
+      },
+      contact: { pocName: 'Suresh Patil', pocPhoneCode: '🇮🇳 +91', pocMobile: '9900022233', pocEmail: 'contact@bhiwandicargo.in' },
+      identifications: [
+        { id: 1, idNumber: '27AABCB7733M1Z2', country: 'India', address: 'Gala 6, Kalher Godown Complex', pincode: '421302', city: 'Bhiwandi', state: 'Maharashtra', document: dummyFile('gstin-bhiwandi.pdf') },
+      ],
+      billing: { contractStart: '2025-11-18', contractEnd: '2026-11-17', billingPeriod: 'Weekly' },
+      documents: [
+        { id: 1, type: 'PAN Card', file: dummyFile('pan-card.pdf') },
+        { id: 2, type: 'GST Certificate', file: dummyFile('gst-certificate.pdf') },
+      ],
+    },
   },
   {
     id: 'PTR-003',
@@ -63,6 +99,24 @@ export const PARTNERS = [
     status: 'Inactive',
     onboardedOn: '20 Jun 2025',
     onboardedAt: '2025-06-20',
+    kycDocsCount: 2,
+    kycDocsTotal: 2,
+    details: {
+      partner: {
+        partnerType: 'Franchise', partnerName: 'Nair Freight Franchise', pan: 'AAHFN2290P', partnerPaymentType: 'Prepaid Partner',
+        legalName: 'Nair Freight Franchise Pvt Ltd', address: 'Door 22/411, Edappally Bypass', pincode: '682024', city: 'Kochi', state: 'Kerala',
+        bankAccountName: 'Nair Freight Franchise Pvt Ltd', bankAccountNumber: '0912001000345678', ifscCode: 'FDRL0001091',
+      },
+      contact: { pocName: 'Anitha Nair', pocPhoneCode: '🇮🇳 +91', pocMobile: '9900033344', pocEmail: 'admin@nairfreight.com' },
+      identifications: [
+        { id: 1, idNumber: '32AAHFN2290P1Z5', country: 'India', address: 'Door 22/411, Edappally Bypass', pincode: '682024', city: 'Kochi', state: 'Kerala', document: dummyFile('gstin-kochi.pdf') },
+      ],
+      billing: { contractStart: '2025-06-20', contractEnd: '2026-06-19', billingPeriod: 'Monthly' },
+      documents: [
+        { id: 1, type: 'PAN Card', file: dummyFile('pan-card.pdf') },
+        { id: 2, type: 'GST Certificate', file: dummyFile('gst-certificate.pdf') },
+      ],
+    },
   },
 ]
 
@@ -221,7 +275,8 @@ export function requestPartnerCorrection(partnerId, comment) {
 // Supply Admin's sign-off — moves the partner off Partner Approvals entirely,
 // onto My Partners as Active.
 export function activatePartner(partner) {
-  const { submittedBy, submittedAt, approvalStage, kycDocsCount, kycDocsTotal, details, ...rest } = partner
+  const { submittedBy, submittedAt, approvalStage, ...rest } = partner
+  const { details } = partner
   const activated = {
     ...rest,
     id: `PTR-${Math.floor(1000 + Math.random() * 9000)}`,

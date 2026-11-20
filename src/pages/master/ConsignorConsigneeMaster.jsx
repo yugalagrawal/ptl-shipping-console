@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import BackButton from '../../components/BackButton.jsx'
 import Icon from '../../components/Icon.jsx'
 import MultiSelect from '../../components/MultiSelect.jsx'
 import PartyModal from '../../components/PartyModal.jsx'
@@ -84,6 +85,12 @@ export default function ConsignorConsigneeMaster() {
 
   return (
     <div className="space-y-5">
+      <div>
+        <BackButton />
+        <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Consignor / Consignee Master</h1>
+        <p className="mt-0.5 text-xs text-slate-500">Every consignor and consignee across clients, with their sites and client mapping.</p>
+      </div>
+
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="flex gap-2 rounded-xl bg-slate-100 p-1 text-sm">
           {[['consignor', 'Consignor'], ['consignee', 'Consignee']].map(([k, l]) => (
@@ -105,7 +112,7 @@ export default function ConsignorConsigneeMaster() {
               value={search}
               onChange={(e) => { setSearch(e.target.value); pg.setPage(1) }}
               placeholder={`Search ${label.toLowerCase()}, POC, city, client…`}
-              className="w-72 rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:outline focus:outline-2 focus:outline-brand-orange/40"
+              className="w-72 rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm transition-colors focus:border-brand-orange focus:outline focus:outline-2 focus:outline-brand-orange/20"
             />
           </div>
           {canEdit && (
@@ -118,7 +125,7 @@ export default function ConsignorConsigneeMaster() {
       </div>
 
       <div className={`overflow-hidden ${card}`}>
-        <div className={`${gridCls} hidden border-b border-slate-300 bg-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-500 lg:grid`}>
+        <div className={`${gridCls} hidden border-b border-slate-100 bg-slate-50 text-[11px] font-medium uppercase tracking-wider text-slate-400 lg:grid`}>
           {['#', `${label} name`, 'Site', 'Clients mapped'].map((h, i) => (
             <div key={h} className={`px-3 py-2 ${i < 3 ? 'border-r border-slate-200' : ''}`}>{h}</div>
           ))}

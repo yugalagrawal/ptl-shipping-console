@@ -1,7 +1,7 @@
 import BackButton from '../../components/BackButton.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../../components/Icon.jsx'
-import { card } from '../../components/ui.js'
+import { card, btnPrimary, btnSecondary } from '../../components/ui.js'
 import { ACTIVE_CLIENTS_SEED } from '../../data/clients.js'
 import { initOrdersSeed, savedPickupAddressesForClient, savedDeliveryAddressesForClient } from '../../data/orders.js'
 import { goodsByHsn } from '../../data/goodsCatalog.js'
@@ -55,7 +55,7 @@ function TimeField({ label, value, onChange, required }) {
   const box = 'w-12 rounded-lg border border-slate-200 bg-white px-2 py-2 text-center text-sm tabular-nums focus:outline focus:outline-2 focus:outline-brand-orange/40'
   return (
     <div className="block">
-      <span className="mb-1.5 block text-xs font-medium text-slate-500">{label}{required && <span className="text-brand-orange-dark"> *</span>}</span>
+      <span className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">{label}{required && <span className="text-brand-orange-dark">*</span>}</span>
       <div className="flex items-center gap-1.5">
         <input
           inputMode="numeric" maxLength={2} placeholder="hh" aria-label={`${label} hour`} value={t.h}
@@ -100,7 +100,7 @@ const emptySite = {
   siteType: SITE_TYPES[0], verified: false, windowStart: '09:00', windowEnd: '17:00',
   workingDays: WEEKDAYS.filter((d) => d !== 'Sun'), pocName: '', pocFirstName: '', pocLastName: '', pocPhone: '', pocEmail: '',
 }
-const inputCls = 'w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline focus:outline-2 focus:outline-brand-orange/40'
+const inputCls = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 transition-colors focus:border-brand-orange focus:outline focus:outline-2 focus:outline-brand-orange/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400'
 
 // A person's name is stored as first + last (full name derived). Records saved
 // before that only carry `pocName`, so split it on the fly for editing.
@@ -119,9 +119,9 @@ function setPocName(set, first, last) {
 function Field({ label, required, className = '', hint, ...props }) {
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1.5 block text-xs font-medium text-slate-500">
+      <span className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">
         {label}
-        {required && <span className="text-brand-orange-dark"> *</span>}
+        {required && <span className="text-brand-orange-dark">*</span>}
       </span>
       <input {...props} className={inputCls} />
       {hint && <span className="mt-1 block text-xs text-slate-400">{hint}</span>}
@@ -151,9 +151,9 @@ function Typeahead({ label, value, onChange, options, placeholder, required }) {
     : options
   return (
     <label className="relative block">
-      <span className="mb-1.5 block text-xs font-medium text-slate-500">
+      <span className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">
         {label}
-        {required && <span className="text-brand-orange-dark"> *</span>}
+        {required && <span className="text-brand-orange-dark">*</span>}
       </span>
       <input
         value={query}
@@ -271,7 +271,7 @@ function SiteFieldsBlock({ site, set, topBorder = true }) {
             )
           })()}
           <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-slate-500">Phone</span>
+            <span className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">Phone</span>
             <div className="flex overflow-hidden rounded-xl border border-slate-200 bg-slate-50/60 focus-within:bg-white focus-within:outline focus-within:outline-2 focus-within:outline-brand-orange/40">
               <span className="flex items-center border-r border-slate-200 px-3 text-sm text-slate-500">+91</span>
               <input value={site.pocPhone} onChange={(e) => set('pocPhone', e.target.value)} className="w-full bg-transparent px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none" />
@@ -324,8 +324,8 @@ function EditConsignorModal({ consignorNames, initial, isNew, onClose, onSave })
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <label className="relative block">
-            <span className="mb-1.5 block text-xs font-medium text-slate-500">
-              Consignor Name<span className="text-brand-orange-dark"> *</span>
+            <span className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">
+              Consignor Name<span className="text-brand-orange-dark">*</span>
             </span>
             <input
               value={nameQuery}
@@ -368,8 +368,8 @@ function EditConsignorModal({ consignorNames, initial, isNew, onClose, onSave })
             )
           })()}
           <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-slate-500">
-              POC Phone<span className="text-brand-orange-dark"> *</span>
+            <span className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">
+              POC Phone<span className="text-brand-orange-dark">*</span>
             </span>
             <div className="flex overflow-hidden rounded-xl border border-slate-200 bg-slate-50/60 focus-within:bg-white focus-within:outline focus-within:outline-2 focus-within:outline-brand-orange/40">
               <span className="flex items-center border-r border-slate-200 px-3 text-sm text-slate-500">+91</span>
@@ -383,7 +383,7 @@ function EditConsignorModal({ consignorNames, initial, isNew, onClose, onSave })
           <div className="mt-4">
             <div className="mb-1.5 flex items-center justify-between">
               <span className="text-xs font-medium text-slate-500">
-                Pickup Site<span className="text-brand-orange-dark"> *</span>
+                Pickup Site<span className="text-brand-orange-dark">*</span>
               </span>
               <button type="button" onClick={addSiteRow} className="text-xs font-medium text-brand-orange-dark hover:underline">
                 + Add another site
@@ -513,7 +513,7 @@ function EditConsigneeModal({ isNewCompany, company, onClose, onSave }) {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-slate-500">POC Phone</span>
+              <span className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">POC Phone</span>
               <div className="flex overflow-hidden rounded-xl border border-slate-200 bg-slate-50/60 focus-within:bg-white focus-within:outline focus-within:outline-2 focus-within:outline-brand-orange/40">
                 <span className="flex items-center border-r border-slate-200 px-3 text-sm text-slate-500">+91</span>
                 <input value={site.phone} onChange={(e) => set('phone', e.target.value)} className="w-full bg-transparent px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none" />
@@ -1186,11 +1186,12 @@ export default function CreatePickup() {
         <div>
           <BackButton />
           <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Create Pickup Request</h1>
+          <p className="mt-0.5 text-xs text-slate-500">Book a pickup for a client site, schedule it and generate its pickup ID.</p>
         </div>
         <button
           type="button"
           onClick={() => setShowBulkModal(true)}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 shadow-soft hover:bg-slate-50"
+          className={`${btnSecondary} shrink-0`}
         >
           <Icon name="upload" className="h-4 w-4" />
           Bulk Pickup
@@ -1209,8 +1210,8 @@ export default function CreatePickup() {
           />
 
           <div>
-            <span className="mb-1.5 block text-xs font-medium text-slate-500">
-              Consignor<span className="text-brand-orange-dark"> *</span>
+            <span className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">
+              Consignor<span className="text-brand-orange-dark">*</span>
             </span>
             <select
               value={consignorName}
@@ -1231,8 +1232,8 @@ export default function CreatePickup() {
 
           {consignorName && (
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-slate-500">
-                Site<span className="text-brand-orange-dark"> *</span>
+              <span className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">
+                Site<span className="text-brand-orange-dark">*</span>
               </span>
               <div className="space-y-3">
                 {site && (
@@ -1246,7 +1247,7 @@ export default function CreatePickup() {
                         </span>
                       </div>
                       <div className="flex shrink-0 gap-2">
-                        <button type="button" onClick={() => { setIsNewSite(false); setShowEditSite(true) }} className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50">
+                        <button type="button" onClick={() => { setIsNewSite(false); setShowEditSite(true) }} className={`${btnSecondary} !px-3.5 !py-2 !text-xs`}>
                           Edit site
                         </button>
                         {/* Always a <select>, never a button that swaps into one — so
@@ -1333,8 +1334,8 @@ export default function CreatePickup() {
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Pickup date" required type="date" value={pickupDate} onChange={(e) => setPickupDate(e.target.value)} />
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-slate-500">
-                Pickup time<span className="text-brand-orange-dark"> *</span>
+              <span className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">
+                Pickup time<span className="text-brand-orange-dark">*</span>
               </span>
               <input type="time" value={pickupTime} onChange={(e) => setPickupTime(e.target.value)} className={inputCls} />
               {site?.windowStart && site?.windowEnd && (
@@ -1375,7 +1376,7 @@ export default function CreatePickup() {
                 )}
                 <div>
                   <span className="mb-1.5 block text-xs text-slate-400">
-                    Ends<span className="text-brand-orange-dark"> *</span>
+                    Ends<span className="text-brand-orange-dark">*</span>
                   </span>
                   <input
                     type="date"
@@ -1418,7 +1419,7 @@ export default function CreatePickup() {
             <BoxSizeRows label="Box size" rows={packageRows} setRows={setPackageRows} totalBoxes={Number(estimatedBoxes) || 0} cftToKg={cftToKgFor(clientId)} />
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
-                <span className="mb-1.5 block text-xs font-medium text-slate-500">Content type</span>
+                <span className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">Content type</span>
                 <select value={contentType} onChange={(e) => setContentType(e.target.value)} className={`appearance-none ${inputCls}`}>
                   <option value="">Select the nature of goods</option>
                   {CONTENT_TYPES.map((t) => (
@@ -1447,8 +1448,8 @@ export default function CreatePickup() {
               <div className="space-y-3 rounded-xl border border-rose-100 bg-rose-50/60 p-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block">
-                    <span className="mb-1.5 block text-xs font-medium text-slate-500">
-                      Hazard class<span className="text-brand-orange-dark"> *</span>
+                    <span className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">
+                      Hazard class<span className="text-brand-orange-dark">*</span>
                     </span>
                     <select value={hazardClass} onChange={(e) => setHazardClass(e.target.value)} className={`appearance-none ${inputCls}`}>
                       <option value="">Select class</option>
@@ -1594,7 +1595,7 @@ export default function CreatePickup() {
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-slate-500">Helper types needed</span>
+              <span className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">Helper types needed</span>
               <div className="relative">
                 <button type="button" onClick={() => setHelperOpen((v) => !v)} className={`flex items-center justify-between ${inputCls}`}>
                   <span className={totalHelpers ? 'text-slate-800' : 'text-slate-400'}>
@@ -1627,7 +1628,7 @@ export default function CreatePickup() {
             </div>
 
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-slate-500">Materials needed</span>
+              <span className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">Materials needed</span>
               <div className="relative">
                 <button type="button" onClick={() => setMaterialsOpen((v) => !v)} className={`flex items-center justify-between ${inputCls}`}>
                   <span className={materials.length ? 'text-slate-800' : 'text-slate-400'}>{materials.length ? `${materials.length} selected` : 'Select materials needed'}</span>
@@ -1649,7 +1650,7 @@ export default function CreatePickup() {
               </div>
             </div>
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-slate-500">Special instructions</span>
+              <span className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">Special instructions</span>
               <textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} rows={1} placeholder="Any note for the driver" className={`resize-none ${inputCls}`} />
             </label>
           </div>
@@ -1668,7 +1669,7 @@ export default function CreatePickup() {
               <Field label="Invoice date" type="date" value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} />
               <Field label="Value incl. GST (₹)" type="number" min="0" value={invoiceValue} onChange={(e) => setInvoiceValue(e.target.value)} placeholder="0" />
             <label className="block sm:col-span-2">
-              <span className="mb-1.5 block text-xs font-medium text-slate-500">
+              <span className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">
                 Goods description / HSN
                 {hsnCode && <span className="ml-2 rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-600">HSN {hsnCode}</span>}
               </span>
@@ -1720,7 +1721,7 @@ export default function CreatePickup() {
               type="button"
               onClick={handleConfirm}
               disabled={!canSubmit}
-              className="rounded-xl bg-brand-orange px-5 py-2.5 text-sm font-medium text-white shadow-soft transition-colors hover:bg-brand-orange-dark disabled:cursor-not-allowed disabled:opacity-50"
+              className={`${btnPrimary} disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:hover:bg-slate-200`}
             >
               Confirm pickup
             </button>

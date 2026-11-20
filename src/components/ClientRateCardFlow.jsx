@@ -81,7 +81,7 @@ function PickCard({ onBack, onClose, onContinue, preselectCode }) {
   )
 }
 
-function SetRates({ tier, card, discount, setDiscount, edits, setEdits, intraEdit, setIntraEdit, onBack, onClose, onSave, onViewMapping }) {
+function SetRates({ tier, card, discount, setDiscount, edits, setEdits, intraEdit, setIntraEdit, intraRegions, setIntraRegions, onBack, onClose, onSave, onViewMapping }) {
   const [hover, setHover] = useState(null) // [o, c]
   const d = Math.min(100, Math.max(0, Number(discount) || 0))
   const base = (o, c) => round2(card.grid[o][c] * (1 - d / 100))
@@ -155,6 +155,9 @@ function SetRates({ tier, card, discount, setDiscount, edits, setEdits, intraEdi
           className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5"
           value={intraEdit === null ? null : intraEdit !== '' ? intraEdit : String(intraBase)}
           onChange={(v) => setIntraEdit(v === null ? null : v !== '' && Number(v) === intraBase ? '' : v)}
+          regionNames={REGIONS.map((r) => r.name)}
+          byRegion={intraRegions}
+          onByRegionChange={setIntraRegions}
           hint={`when pickup and delivery are in the same city${intraEdit ? ` · edited, card price ₹${fmt(intraBase)}` : ''}`}
         />
 
@@ -251,7 +254,7 @@ function SetRates({ tier, card, discount, setDiscount, edits, setEdits, intraEdi
         <button type="button" onClick={onBack} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
           Back
         </button>
-        <button type="button" onClick={() => onSave({ card, discount: d, discountRaw: discount, edits, edited: editedCount, intraEdit, intraRate: intraEdit === null ? null : intraEdit !== '' ? Number(intraEdit) : intraBase })} className="rounded-xl bg-brand-orange px-5 py-2 text-sm font-medium text-white shadow-soft hover:bg-brand-orange-dark">
+        <button type="button" onClick={() => onSave({ card, discount: d, discountRaw: discount, edits, edited: editedCount, intraEdit, intraRate: intraEdit === null ? null : intraEdit !== '' ? Number(intraEdit) : intraBase, intraByRegion: intraEdit === null ? {} : Object.fromEntries(Object.entries(intraRegions).filter(([, v]) => v !== '').map(([k, v]) => [k, Number(v)])) })} className="rounded-xl bg-brand-orange px-5 py-2 text-sm font-medium text-white shadow-soft hover:bg-brand-orange-dark">
           Save pricing
         </button>
       </div>
@@ -265,6 +268,7 @@ export default function ClientRateCardFlow({ tier, step, setStep, onBackToSource
   const [discount, setDiscount] = useState('')
   const [edits, setEdits] = useState({}) // 'o|d' -> value
   const [intraEdit, setIntraEdit] = useState('')
+  const [intraRegions, setIntraRegions] = useState({})
   // Re-opening a saved pricing resumes it on Set rates with its discount and edits.
   useEffect(() => {
     if (initial) {
@@ -272,6 +276,7 @@ export default function ClientRateCardFlow({ tier, step, setStep, onBackToSource
       setDiscount(initial.discountRaw ?? '')
       setEdits(initial.edits ?? {})
       setIntraEdit(initial.intraEdit === undefined ? '' : initial.intraEdit)
+      setIntraRegions(Object.fromEntries(Object.entries(initial.intraByRegion ?? {}).map(([k, v]) => [k, String(v)])))
     }
   }, [initial])
   const regions = useMemo(() => buildStandardRegionsFromSheet(freshRegionId), [])
@@ -291,6 +296,7 @@ export default function ClientRateCardFlow({ tier, step, setStep, onBackToSource
             setDiscount('')
             setEdits({})
             setIntraEdit('')
+            setIntraRegions({})
           }
           setCard(c)
           setStep('rates')
@@ -309,6 +315,8 @@ export default function ClientRateCardFlow({ tier, step, setStep, onBackToSource
       setEdits={setEdits}
       intraEdit={intraEdit}
       setIntraEdit={setIntraEdit}
+      intraRegions={intraRegions}
+      setIntraRegions={setIntraRegions}
       onClose={close}
       onBack={() => (initial ? setStep('') : setStep('pick'))}
       onViewMapping={() => setStep('map')}
@@ -317,6 +325,7 @@ export default function ClientRateCardFlow({ tier, step, setStep, onBackToSource
         setDiscount('')
         setEdits({})
         setIntraEdit('')
+        setIntraRegions({})
         close()
       }}
     />

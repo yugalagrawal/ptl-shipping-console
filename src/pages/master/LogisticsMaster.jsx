@@ -9,7 +9,7 @@ import RegionMappingModal from '../../components/RegionMappingModal.jsx'
 import { defaultRegionMapping } from '../../data/locationRegionMapping.js'
 import { CheckboxFilter, ColumnFilterButton, TextFilter } from '../../components/ColumnFilter.jsx'
 import Pagination, { usePagination } from '../../components/Pagination.jsx'
-import { card, thCls } from '../../components/ui.js'
+import { card, thCls, btnPrimary, btnSecondary } from '../../components/ui.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { LOGISTICS_ROWS, DEFAULT_LOCATION_POC, REGIONS, REGION_COLORS, ZONES, regroupZones, zonesInRegion } from '../../data/logistics.js'
 import { defaultServiceability, hasCoverage as coverageIsSet } from '../../data/hubServiceability.js'
@@ -62,7 +62,7 @@ function SummaryText({ text }) {
 // POC details are optional, but an email that's typed has to look like one.
 const pocEmailBad = (v) => !!v.pocEmail && !/^\S+@\S+\.\S+$/.test(v.pocEmail)
 
-const inputCls = 'rounded-lg border border-slate-200 px-2 py-1.5 text-sm focus:outline focus:outline-2 focus:outline-brand-orange/40'
+const inputCls = 'rounded-lg border border-slate-200 px-2 py-1.5 text-sm transition-colors focus:border-brand-orange focus:outline focus:outline-2 focus:outline-brand-orange/20'
 
 // Whether `zone` is already a real Zone somewhere (the canonical ZONES
 // table, or a live row) — drives whether picking it should lock Hub
@@ -367,11 +367,11 @@ function RowForm({ columns, value, onChange, onSave, onCancel, rows, conflict, o
             type="button"
             onClick={onSave}
             disabled={!value.region || !value.zone || !value.hubName || !value.hubCode || !!conflict || (serviceable && !hasCoverage) || pocEmailBad(value)}
-            className="mr-1.5 rounded-lg bg-brand-orange px-2.5 py-1.5 text-xs font-medium text-white hover:bg-brand-orange-dark disabled:opacity-40"
+            className={`${btnPrimary} mr-1.5 !px-2.5 !py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40`}
           >
             Save
           </button>
-          <button type="button" onClick={onCancel} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-50">
+          <button type="button" onClick={onCancel} className={`${btnSecondary} !px-2.5 !py-1.5 text-xs`}>
             Cancel
           </button>
         </td>
@@ -578,6 +578,7 @@ export default function LogisticsMaster() {
         <div>
           <BackButton />
           <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Location Master</h1>
+          <p className="mt-0.5 text-xs text-slate-500">Regions, hubs and their serviceable pincodes.</p>
         </div>
         <div className="flex flex-col items-end gap-1">
           <div className="flex gap-2">
@@ -597,7 +598,7 @@ export default function LogisticsMaster() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search region, zone, hub, branch, mini hub…"
-            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline focus:outline-2 focus:outline-brand-orange/40"
+            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-400 transition-colors focus:border-brand-orange focus:outline focus:outline-2 focus:outline-brand-orange/20"
           />
         </div>
         {(activeColumnFilterCount > 0 || query.trim()) && (
@@ -695,11 +696,11 @@ export default function LogisticsMaster() {
             </>
           )}
         </ToolbarMenu>
-        <button type="button" onClick={() => setShowRegionMapping(true)} className={`inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 ml-auto`}>
+        <button type="button" onClick={() => setShowRegionMapping(true)} className={`${btnSecondary} ml-auto`}>
           <Icon name="route" className="h-4 w-4 text-slate-400" /> Region Mapping
         </button>
         {canManage && view === 'sheet' && (
-          <button type="button" onClick={startAdd} className="inline-flex items-center gap-1.5 rounded-xl bg-brand-orange px-3.5 py-2 text-sm font-medium text-white hover:bg-brand-orange-dark">
+          <button type="button" onClick={startAdd} className={btnPrimary}>
             <Icon name="plus" className="h-4 w-4" /> Create New Row
           </button>
         )}

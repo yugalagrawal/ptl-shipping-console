@@ -1,9 +1,8 @@
-import BackButton from '../../components/BackButton.jsx'
 import { BOX_MASTER } from '../../data/boxMaster.js'
 import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Icon from '../../components/Icon.jsx'
-import { card, thCls, rowCls } from '../../components/ui.js'
+import { card, thCls, rowCls, btnPrimary, btnSecondary } from '../../components/ui.js'
 import MultiSelect from '../../components/MultiSelect.jsx'
 import { INDIAN_STATES, lookupPincode, STATE_TO_GST_CODE } from '../../data/geo.js'
 import {
@@ -24,6 +23,8 @@ import { joinName, typingFilter, tidyName } from '../../utils/personName.js'
 // Fields below are placeholders based on the Softpal vendor-onboarding
 // reference he shared, trimmed steps (no separate Vendor Mapping step) —
 // expect these to change once he sends the real field list.
+const LABEL = 'mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600'
+
 const STEPS = [
   { key: 'partner', label: 'Partner Info', icon: 'building' },
   { key: 'contact', label: 'Contact Info', icon: 'onboarding' },
@@ -327,12 +328,14 @@ function Stepper({ step, onJump }) {
 
 function Section({ title, subtitle, children }) {
   return (
-    <div className={`space-y-4 p-6 ${card}`}>
-      <div>
-        <h2 className="font-medium text-slate-900">{title}</h2>
-        {subtitle && <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>}
-      </div>
-      <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">{children}</div>
+    <div className={card}>
+      {title && (
+        <div className="border-b border-slate-100 px-6 py-4">
+          <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
+          {subtitle && <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>}
+        </div>
+      )}
+      <div className="grid gap-x-4 gap-y-4 p-6 sm:grid-cols-2 lg:grid-cols-4">{children}</div>
     </div>
   )
 }
@@ -340,9 +343,9 @@ function Section({ title, subtitle, children }) {
 function PhoneField({ label, required, phoneCode, onPhoneCodeChange, mobile, onMobileChange, className = '' }) {
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1.5 block text-xs font-medium text-slate-500">
+      <span className={LABEL}>
         {label}
-        {required && <span className="text-brand-orange-dark"> *</span>}
+        {required && <span className="text-brand-orange-dark">*</span>}
       </span>
       <div className="flex gap-1.5">
         <select
@@ -361,7 +364,7 @@ function PhoneField({ label, required, phoneCode, onPhoneCodeChange, mobile, onM
           value={mobile}
           onChange={(e) => onMobileChange(e.target.value)}
           placeholder="99999 99999"
-          className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline focus:outline-2 focus:outline-brand-orange/40"
+          className="w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 transition-colors focus:border-brand-orange focus:outline focus:outline-2 focus:outline-brand-orange/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
         />
       </div>
     </label>
@@ -399,13 +402,13 @@ function NameCell({ first, last, onFirst, onLast, lastRequired = true }) {
 function Field({ label, required, className = '', ...props }) {
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1.5 block text-xs font-medium text-slate-500">
+      <span className={LABEL}>
         {label}
-        {required && <span className="text-brand-orange-dark"> *</span>}
+        {required && <span className="text-brand-orange-dark">*</span>}
       </span>
       <input
         {...props}
-        className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline focus:outline-2 focus:outline-brand-orange/40"
+        className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 transition-colors focus:border-brand-orange focus:outline focus:outline-2 focus:outline-brand-orange/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
       />
     </label>
   )
@@ -431,16 +434,16 @@ function InfoTooltip({ children }) {
 
 function SelectField({ label, value, onChange, options, required, placeholder, renderOption, className = '', info }) {
   return (
-    <label className={`block ${className}`}>
-      <span className="mb-1.5 block text-xs font-medium text-slate-500">
+    <label className={`relative block ${className}`}>
+      <span className={LABEL}>
         {label}
-        {required && <span className="text-brand-orange-dark"> *</span>}
+        {required && <span className="text-brand-orange-dark">*</span>}
         {info && <InfoTooltip>{info}</InfoTooltip>}
       </span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 focus:bg-white focus:outline focus:outline-2 focus:outline-brand-orange/40"
+        className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2 pr-9 text-sm text-slate-800 transition-colors focus:border-brand-orange focus:outline focus:outline-2 focus:outline-brand-orange/20"
       >
         {placeholder && (
           <option value="" disabled>
@@ -453,6 +456,7 @@ function SelectField({ label, value, onChange, options, required, placeholder, r
           </option>
         ))}
       </select>
+      <Icon name="chevron" className="pointer-events-none absolute right-3.5 top-[34px] h-3.5 w-3.5 text-slate-400" />
     </label>
   )
 }
@@ -666,8 +670,8 @@ function IdentificationRow({ row, index, onUpdate, onRemove, removable, partnerP
           placeholder="Select state"
         />
         <label className="block">
-          <span className="mb-1.5 block text-xs font-medium text-slate-500">
-            GSTIN<span className="text-brand-orange-dark"> *</span>
+          <span className={LABEL}>
+            GSTIN<span className="text-brand-orange-dark">*</span>
           </span>
           {gstinPrefix ? (
             <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50/60 pl-3 focus-within:bg-white focus-within:outline focus-within:outline-2 focus-within:outline-brand-orange/40">
@@ -721,7 +725,7 @@ function IdentificationRow({ row, index, onUpdate, onRemove, removable, partnerP
       )}
 
       <div>
-        <span className="mb-1.5 block text-xs font-medium text-slate-500">Upload document</span>
+        <span className={LABEL}>Upload document</span>
         <label className="flex max-w-xs cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-3.5 py-2.5 text-xs text-slate-500 transition-colors hover:border-brand-orange/40">
           <Icon name="plus" className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{row.document ? row.document.name : 'Click to upload or drag a file'}</span>
@@ -745,6 +749,7 @@ export default function NewPartner() {
   const [step, setStep] = useState(initialStep >= 0 ? initialStep : 0)
   const isLastStep = step === STEPS.length - 1
   const [showSubmittedDialog, setShowSubmittedDialog] = useState(false)
+  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
   // Set once Billing Info is confirmed and the activation record exists (or
   // read from the URL when resuming one) — lets later steps update that same
   // record's status in place.
@@ -1128,18 +1133,37 @@ export default function NewPartner() {
     setTeamMembers((rows) => rows.filter((r) => r.id !== id))
   }
 
+  // Step 1 required fields (marked *) must be filled before moving on.
+  const stepValid = step !== 0 || Boolean(partnerType && partnerName.trim() && pan.trim() && partnerPaymentType)
+
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6 pb-10">
       <div>
-        <BackButton />
-        <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Create Partner</h1>
-        <p className="mt-0.5 text-xs text-slate-500">Onboard a new partner — fields below are placeholders and will be refined.</p>
+        <Link
+          to="/partner-module/onboarding"
+          className="mb-2 inline-flex items-center gap-1.5 rounded-lg py-1 pr-2 text-xs font-medium text-slate-500 transition-colors hover:text-slate-900"
+        >
+          <Icon name="arrow-left" className="h-3.5 w-3.5" />
+          Back to Partner Onboarding
+        </Link>
+        {/* The heading becomes the partner's own name once it's typed, so it's
+            always clear who is being onboarded. */}
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">{partnerName.trim() || legalName.trim() || (step > 0 ? PARTNER_ACTIVATIONS_SEED.find((r) => r.id === activationId)?.name : '') || 'Create partner'}</h1>
+          {(partnerName.trim() || legalName.trim()) && (
+            <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-medium text-brand-orange-dark">New partner · Draft</span>
+          )}
+        </div>
+        <p className="mt-0.5 text-xs text-slate-500">Organisation identity, contact, billing, fleet and KYC — save as a draft any time.</p>
       </div>
 
       {correctionRow?.correctionComment && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4">
-          <div className="text-xs font-semibold uppercase tracking-wide text-rose-500">Correction requested by Supply Admin</div>
-          <p className="mt-1 text-sm text-rose-700">{correctionRow.correctionComment}</p>
+        <div className="flex gap-3 rounded-2xl bg-rose-50 p-4 ring-1 ring-rose-100">
+          <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+          <div>
+            <div className="text-xs font-semibold text-rose-600">Correction requested</div>
+            <p className="mt-0.5 text-sm text-rose-700">{correctionRow.correctionComment}</p>
+          </div>
         </div>
       )}
 
@@ -1183,16 +1207,16 @@ export default function NewPartner() {
           <Field label="City" required={addressRequired} value={city} onChange={(e) => setCity(e.target.value)} placeholder="Mumbai" />
           <Field label="State" required={addressRequired} value={state} onChange={(e) => setState(e.target.value)} placeholder="Maharashtra" />
           <label className="block sm:col-span-2 lg:col-span-4">
-            <span className="mb-1.5 block text-xs font-medium text-slate-500">
+            <span className={LABEL}>
               Registered address
-              {addressRequired && <span className="text-brand-orange-dark"> *</span>}
+              {addressRequired && <span className="text-brand-orange-dark">*</span>}
             </span>
             <textarea
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               rows={2}
               placeholder="Building, street, area"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline focus:outline-2 focus:outline-brand-orange/40"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 transition-colors focus:border-brand-orange focus:outline focus:outline-2 focus:outline-brand-orange/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
             />
           </label>
         </Section>
@@ -1302,7 +1326,7 @@ export default function NewPartner() {
             <Field label="PAN card number" value={pan} disabled readOnly />
             {legalName.trim() && <Field label="Legal entity name" value={legalName} disabled readOnly />}
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-slate-500">Upload document</span>
+              <span className={LABEL}>Upload document</span>
               <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-3.5 py-2.5 text-xs text-slate-500 transition-colors hover:border-brand-orange/40">
                 <Icon name="plus" className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">{panDocument ? panDocument.name : 'Click to upload or drag a file'}</span>
@@ -1329,8 +1353,8 @@ export default function NewPartner() {
       {step === 3 && (
         <Section title="Contract Information">
           <label className="relative block sm:col-span-2">
-            <span className="mb-1.5 block text-xs font-medium text-slate-500">
-              Contract duration<span className="text-brand-orange-dark"> *</span>
+            <span className={LABEL}>
+              Contract duration<span className="text-brand-orange-dark">*</span>
             </span>
             <button
               type="button"
@@ -1493,7 +1517,7 @@ export default function NewPartner() {
                 {transportModes.map((mode) => (
                   <div key={mode} className="flex items-end gap-2">
                     <div className="w-24 shrink-0">
-                      <span className="mb-1.5 block text-xs font-medium text-slate-500">Mode</span>
+                      <span className={LABEL}>Mode</span>
                       <div className="truncate rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-600">{mode}</div>
                     </div>
                     <Field
@@ -1619,8 +1643,8 @@ export default function NewPartner() {
                   </div>
 
                   <div className="block max-w-md">
-                    <span className="mb-1.5 block text-xs font-medium text-slate-500">
-                      Pricing type<span className="text-brand-orange-dark"> *</span>
+                    <span className={LABEL}>
+                      Pricing type<span className="text-brand-orange-dark">*</span>
                     </span>
                     <MultiSelect
                       options={Object.keys(labelToMethod)}
@@ -1702,13 +1726,13 @@ export default function NewPartner() {
                     <tr>
                       <th className={`${thCls} w-10`}>#</th>
                       <th className={`${thCls} w-44`}>
-                        Registration number<span className="text-brand-orange-dark"> *</span>
+                        Registration number<span className="text-brand-orange-dark">*</span>
                       </th>
                       <th className={`${thCls} w-48`}>
-                        Vehicle type<span className="text-brand-orange-dark"> *</span>
+                        Vehicle type<span className="text-brand-orange-dark">*</span>
                       </th>
                       <th className={`${thCls} w-36`}>
-                        Upload RC<span className="text-brand-orange-dark"> *</span>
+                        Upload RC<span className="text-brand-orange-dark">*</span>
                       </th>
                       <th className={`${thCls} w-36`}>Other documents</th>
                       <th className={`${thCls} w-10`} />
@@ -1810,13 +1834,13 @@ export default function NewPartner() {
                       <tr>
                         <th className={`${thCls} w-10`}>#</th>
                         <th className={`${thCls} w-72`}>
-                          Driver name<span className="text-brand-orange-dark"> *</span>
+                          Driver name<span className="text-brand-orange-dark">*</span>
                         </th>
                         <th className={`${thCls} w-40`}>
-                          License number<span className="text-brand-orange-dark"> *</span>
+                          License number<span className="text-brand-orange-dark">*</span>
                         </th>
                         <th className={`${thCls} w-40`}>
-                          Driver mobile<span className="text-brand-orange-dark"> *</span>
+                          Driver mobile<span className="text-brand-orange-dark">*</span>
                         </th>
                         <th className={`${thCls} w-48`}>Email</th>
                         <th className={`${thCls} w-44`}>Assigned vehicle</th>
@@ -1921,13 +1945,13 @@ export default function NewPartner() {
                       <tr>
                         <th className={`${thCls} w-10`}>#</th>
                         <th className={`${thCls} w-72`}>
-                          Name<span className="text-brand-orange-dark"> *</span>
+                          Name<span className="text-brand-orange-dark">*</span>
                         </th>
                         <th className={`${thCls} w-40`}>
-                          Mobile<span className="text-brand-orange-dark"> *</span>
+                          Mobile<span className="text-brand-orange-dark">*</span>
                         </th>
                         <th className={`${thCls} w-48`}>
-                          Email<span className="text-brand-orange-dark"> *</span>
+                          Email<span className="text-brand-orange-dark">*</span>
                         </th>
                         <th className={`${thCls} w-40`}>Member label</th>
                         <th className={`${thCls} w-10`} />
@@ -2047,7 +2071,7 @@ export default function NewPartner() {
             <button
               type="button"
               onClick={() => setStep((s) => s - 1)}
-              className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              className={btnSecondary}
             >
               Previous
             </button>
@@ -2055,24 +2079,54 @@ export default function NewPartner() {
           <button
             type="button"
             onClick={goBack}
-            className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
+            className={btnSecondary}
           >
             Save as draft
           </button>
         </div>
         <button
           type="button"
-          onClick={handleNext}
-          className="rounded-xl bg-brand-orange px-4 py-2.5 text-sm font-medium text-white shadow-soft transition-colors hover:bg-brand-orange-dark disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={!stepValid}
+          onClick={isLastStep ? () => setShowSubmitConfirm(true) : handleNext}
+          className={`${btnPrimary} disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:hover:bg-slate-200`}
         >
-          {isLastStep ? 'Submit' : 'Next'}
+          {isLastStep ? 'Submit for activation' : 'Next'}
         </button>
       </div>
+
+      {showSubmitConfirm && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4" onClick={() => setShowSubmitConfirm(false)}>
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-soft" onClick={(e) => e.stopPropagation()}>
+            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+              <Icon name="info" className="h-5 w-5" />
+            </span>
+            <h3 className="mt-3 text-base font-semibold text-slate-900">
+              Submit <span className="break-words">{partnerName.trim() || legalName.trim() || 'this partner'}</span> for approval?
+            </h3>
+            <p className="mt-1.5 text-sm text-slate-500">Once submitted, it can't be edited further. Are you sure you want to continue?</p>
+            <div className="mt-5 flex gap-3">
+              <button type="button" onClick={() => setShowSubmitConfirm(false)} className={`${btnSecondary} flex-1 justify-center`}>
+                Go back
+              </button>
+              <button
+                type="button"
+                onClick={() => { setShowSubmitConfirm(false); handleNext() }}
+                className="flex-1 rounded-xl bg-brand-orange px-4 py-2.5 text-sm font-medium text-white shadow-soft transition-colors hover:bg-brand-orange-dark"
+              >
+                Yes, submit
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showSubmittedDialog && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4">
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-soft">
-            <h3 className="text-base font-semibold text-slate-900">Partner submitted for Approval</h3>
+            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+              <Icon name="approve" className="h-5 w-5" />
+            </span>
+            <h3 className="mt-3 text-base font-semibold text-slate-900">Partner submitted for Approval</h3>
             <p className="mt-1.5 text-sm text-slate-500">This partner has been sent to Supply Admin for approval.</p>
           </div>
         </div>

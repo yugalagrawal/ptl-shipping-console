@@ -278,7 +278,10 @@ export default function DocketSeries() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="space-y-3">
         <BackButton />
-        <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Docket Series</h1>
+        <div>
+          <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Docket Series</h1>
+          <p className="mt-0.5 text-xs text-slate-500">Search a docket number to see who it is assigned to, and review series by client and mode.</p>
+        </div>
         <SearchBox value={query} onChange={setQuery} />
         {q && <DocketResults query={query} />}
       </div>

@@ -8,14 +8,14 @@ import TerritoryCircleModal from '../../components/TerritoryCircleModal.jsx'
 import { defaultTerritoryCircleMapping } from '../../data/territoryCircleMapping.js'
 import { CheckboxFilter, ColumnFilterButton, TextFilter } from '../../components/ColumnFilter.jsx'
 import Pagination, { usePagination } from '../../components/Pagination.jsx'
-import { card, thCls } from '../../components/ui.js'
+import { card, thCls, btnPrimary, btnSecondary } from '../../components/ui.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { STATES, PINCODES, rangeKey } from '../../data/geography.js'
 import { exportCSV, exportPDF } from '../../utils/exportTable.js'
 
 export const BLANK_ROW = { state: '', district: '', city: '', pincode: '', locality: '', territory: '', circle: '' }
 
-const inputCls = 'rounded-lg border border-slate-200 px-2 py-1.5 text-sm focus:outline focus:outline-2 focus:outline-brand-orange/40'
+const inputCls = 'rounded-lg border border-slate-200 px-2 py-1.5 text-sm transition-colors focus:border-brand-orange focus:outline focus:outline-2 focus:outline-brand-orange/20'
 
 // State and District are Government-of-India administrative units — picked
 // from a fixed list, never free-typed, so a row can't end up with a
@@ -320,11 +320,11 @@ function RowForm({ columns, value, onChange, onSave, onCancel, rows }) {
           type="button"
           onClick={onSave}
           disabled={!value.state || !value.district || !value.city || !value.pincode}
-          className="mr-1.5 rounded-lg bg-brand-orange px-2.5 py-1.5 text-xs font-medium text-white hover:bg-brand-orange-dark disabled:opacity-40"
+          className={`${btnPrimary} mr-1.5 !px-2.5 !py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40`}
         >
           Save
         </button>
-        <button type="button" onClick={onCancel} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-50">
+        <button type="button" onClick={onCancel} className={`${btnSecondary} !px-2.5 !py-1.5 text-xs`}>
           Cancel
         </button>
       </td>
@@ -479,6 +479,7 @@ export default function GeographyMaster() {
         <div>
           <BackButton />
           <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Geography Master</h1>
+          <p className="mt-0.5 text-xs text-slate-500">States, districts, cities and pincodes with their territory and circle mapping.</p>
         </div>
         <div className="flex flex-col items-end gap-1">
           <div className="flex gap-2">
@@ -499,7 +500,7 @@ export default function GeographyMaster() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search state, district, city, pincode, locality, territory, circle…"
-            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline focus:outline-2 focus:outline-brand-orange/40"
+            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-400 transition-colors focus:border-brand-orange focus:outline focus:outline-2 focus:outline-brand-orange/20"
           />
         </div>
         {(activeColumnFilterCount > 0 || query.trim()) && (
@@ -571,11 +572,11 @@ export default function GeographyMaster() {
             </>
           )}
         </ToolbarMenu>
-        <button type="button" onClick={() => setShowTcMapping(true)} className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+        <button type="button" onClick={() => setShowTcMapping(true)} className={`${btnSecondary} ml-auto`}>
           <Icon name="route" className="h-4 w-4 text-slate-400" /> Territory/Circle Mapping
         </button>
         {canManage && view === 'sheet' && (
-          <button type="button" onClick={startAdd} className="inline-flex items-center gap-1.5 rounded-xl bg-brand-orange px-3.5 py-2 text-sm font-medium text-white hover:bg-brand-orange-dark">
+          <button type="button" onClick={startAdd} className={btnPrimary}>
             <Icon name="plus" className="h-4 w-4" /> Create New Row
           </button>
         )}

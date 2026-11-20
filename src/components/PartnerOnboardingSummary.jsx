@@ -1,3 +1,6 @@
+import { createContext, useContext, useState } from 'react'
+import Icon from './Icon.jsx'
+
 function fmtDate(iso) {
   if (!iso) return ''
   const d = new Date(iso)
@@ -14,12 +17,37 @@ function DetailField({ label, value }) {
   )
 }
 
+// When true (My Partners detail page) every section is a collapsible card;
+// otherwise (Partner Approvals) it keeps flat headings — same as ClientOnboardingSummary.
+const SectionedCtx = createContext(false)
+
+function Section({ title, children }) {
+  const sectioned = useContext(SectionedCtx)
+  const [open, setOpen] = useState(true)
+  if (!sectioned) {
+    return (
+      <div>
+        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">{title}</div>
+        {children}
+      </div>
+    )
+  }
+  return (
+    <div className="overflow-hidden rounded-2xl bg-white shadow-soft ring-1 ring-slate-200/70">
+      <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between px-5 py-3.5 text-left">
+        <span className="text-[15px] font-semibold text-slate-900">{title}</span>
+        <Icon name="chevron" className={`h-4 w-4 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && <div className="border-t border-slate-100 p-5">{children}</div>}
+    </div>
+  )
+}
+
 function ReviewSection({ title, children }) {
   return (
-    <div>
-      <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">{title}</div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{children}</div>
-    </div>
+    <Section title={title}>
+      <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
+    </Section>
   )
 }
 
@@ -56,7 +84,7 @@ function DocumentLink({ label, file }) {
 // Partners seeded directly (never submitted through the wizard) have no
 // `details`, so this falls back to a plain note instead of rendering empty
 // sections.
-export default function PartnerOnboardingSummary({ partner }) {
+export default function PartnerOnboardingSummary({ partner, sectioned = false }) {
   const d = partner.details
 
   if (!d) {
@@ -68,7 +96,8 @@ export default function PartnerOnboardingSummary({ partner }) {
   }
 
   return (
-    <div className="space-y-5">
+    <SectionedCtx.Provider value={sectioned}>
+    <div className={sectioned ? 'space-y-4' : 'space-y-5'}>
       <ReviewSection title="Partner details">
         <DetailField label="Partner type" value={d.partner.partnerType} />
         <DetailField label="Partner name" value={d.partner.partnerName} />
@@ -104,8 +133,7 @@ export default function PartnerOnboardingSummary({ partner }) {
       </ReviewSection>
 
       {d.identifications?.length > 0 && (
-        <div>
-          <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">GSTIN info</div>
+        <Section title="GSTIN info">
           <div className="space-y-3">
             {d.identifications.map((row) => (
               <div key={row.id} className="rounded-xl border border-slate-200 p-3">
@@ -123,19 +151,17 @@ export default function PartnerOnboardingSummary({ partner }) {
               </div>
             ))}
           </div>
-        </div>
+        </Section>
       )}
 
-      <div>
-        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-          KYC documents ({partner.kycDocsCount}/{partner.kycDocsTotal} uploaded)
-        </div>
+      <Section title={`KYC documents${partner.kycDocsTotal ? ` (${partner.kycDocsCount}/${partner.kycDocsTotal} uploaded)` : ''}`}>
         <div className="grid gap-2 sm:grid-cols-2">
           {d.documents.map((doc) => (
             <DocumentLink key={doc.id} label={doc.type} file={doc.file} />
           ))}
         </div>
-      </div>
+      </Section>
     </div>
+    </SectionedCtx.Provider>
   )
 }

@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import BackButton from '../../components/BackButton.jsx'
 import Icon from '../../components/Icon.jsx'
 import { btnPrimary } from '../../components/ui.js'
-import { PAGE_SIZE, hoursAgo, sortRows, ClientTile, SearchBox, SortMenu, Pager, Empty } from '../../components/clientList.jsx'
+import { PAGE_SIZE, hoursAgo, sortRows, ClientTile, SearchBox, SortMenu, Pager, Empty, StatusFilter } from '../../components/clientList.jsx'
 import { ACTIVATIONS_SEED, ACTIVATION_STATUS_LABEL, ACTIVATION_STATUS_BADGE, ACTIVATION_RESUME_STEP } from '../../data/activations.js'
 import { PENDING_CLIENTS_SEED, APPROVAL_STAGE_LABEL, APPROVAL_STAGE_BADGE } from '../../data/clients.js'
 
@@ -31,50 +31,6 @@ const DRAFTS = [
   { name: 'Bewakoof Clothing', step: 'Commercial terms', updatedAt: '5 hours ago' },
   { name: 'Zepto Instant Commerce', step: 'Company details', updatedAt: '2 days ago' },
 ]
-
-// Multi-select status filter: checkbox list in a popover. Nothing ticked = all.
-function StatusFilter({ values, options, onChange }) {
-  const [open, setOpen] = useState(false)
-  const active = values.length > 0
-  const label = !active ? 'All statuses' : values.length === 1 ? options.find((o) => o.value === values[0])?.label : `${values.length} statuses`
-  const toggle = (v) => onChange(values.includes(v) ? values.filter((x) => x !== v) : [...values, v])
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="flex min-w-[190px] items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 focus:outline focus:outline-2 focus:outline-brand-orange/40"
-      >
-        <span className={active ? 'font-medium text-slate-800' : 'text-slate-500'}>{label}</span>
-        <Icon name="chevron" className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-20 mt-1.5 w-full min-w-[240px] rounded-2xl bg-white p-1.5 shadow-lg ring-1 ring-slate-200">
-            {options.map((o) => (
-              <label key={o.value} className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-50">
-                <input
-                  type="checkbox"
-                  checked={values.includes(o.value)}
-                  onChange={() => toggle(o.value)}
-                  className="h-3.5 w-3.5 rounded accent-brand-orange"
-                />
-                {o.label}
-              </label>
-            ))}
-            <div className="mt-1 flex items-center justify-between border-t border-slate-100 px-3 pb-1 pt-2 text-xs">
-              <span className="text-slate-400">{active ? `${values.length} selected` : 'All statuses'}</span>
-              <button type="button" onClick={() => onChange([])} disabled={!active} className="font-medium text-brand-orange-dark disabled:opacity-30">
-                Clear
-              </button>
-            </div>
-          </div>
-        </>
-      )}
-    </div>
-  )
-}
 
 export default function Onboarding() {
   const location = useLocation()

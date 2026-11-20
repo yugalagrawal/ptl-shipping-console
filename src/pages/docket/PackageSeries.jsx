@@ -159,8 +159,11 @@ export default function PackageSeries() {
   const [focus, setFocus] = useState(false)
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <BackButton />
-      <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Package Series</h1>
+      <div>
+        <BackButton />
+        <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Package Series</h1>
+        <p className="mt-0.5 text-xs text-slate-500">Look up a package number to see its barcode and series.</p>
+      </div>
       <div className="space-y-3">
         <h2 className="text-sm font-semibold text-slate-900">Enter package number</h2>
         <DigitBoxes value={digits} onChange={setDigits} onFocusChange={setFocus} />

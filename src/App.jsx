@@ -15,6 +15,7 @@ import PartnerOnboarding from './pages/partner/PartnerOnboarding.jsx'
 import NewPartner from './pages/partner/NewPartner.jsx'
 import PartnerApprovals from './pages/partner/PartnerApprovals.jsx'
 import MyPartners from './pages/partner/MyPartners.jsx'
+import PartnerDetail from './pages/partner/PartnerDetail.jsx'
 import PartnerConfiguration from './pages/partner/PartnerConfiguration.jsx'
 import PartnerProspects from './pages/partner/PartnerProspects.jsx'
 import PartnerEmailLogs from './pages/partner/PartnerEmailLogs.jsx'
@@ -89,6 +90,7 @@ export default function App() {
         <Route path="/partner-module/onboarding/new" element={<NewPartner />} />
         <Route path="/partner-module/approvals" element={<PartnerApprovals />} />
         <Route path="/partner-module/my-partners" element={<MyPartners />} />
+        <Route path="/partner-module/my-partners/:partnerId" element={<PartnerDetail />} />
         <Route path="/partner-module/configuration" element={<PartnerConfiguration />} />
         <Route path="/partner-module/prospects" element={<PartnerProspects />} />
         <Route path="/partner-module/email-logs" element={<PartnerEmailLogs />} />

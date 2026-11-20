@@ -142,7 +142,11 @@ function RateCardRow({ client, pricing, index }) {
           </div>
           <div className="mt-0.5 text-xs text-slate-500">
             {st.regions} {st.regions === 1 ? 'Region' : 'Regions'} · {st.states} {st.states === 1 ? 'State' : 'States'} · {st.cities.toLocaleString('en-IN')} {st.cities === 1 ? 'City' : 'Cities'}
-            {pricing.intraRate != null && <span> · Intra-city ₹{pricing.intraRate}/kg</span>}
+            {pricing.intraRate != null && (
+              <span title={Object.entries(pricing.intraByRegion ?? {}).map(([k, v]) => `${k}: ₹${v}/kg`).join('\n')}>
+                {' '}· Intra-city ₹{pricing.intraRate}/kg{Object.keys(pricing.intraByRegion ?? {}).length > 0 && ` (+${Object.keys(pricing.intraByRegion).length} regions differ)`}
+              </span>
+            )}
             {pricing.cardCode && <span className="text-slate-400"> · {pricing.cardCode}</span>}
             {pricing.discount ? <span className="text-slate-400"> · {pricing.discount}% off</span> : null}
           </div>

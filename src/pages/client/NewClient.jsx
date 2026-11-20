@@ -954,6 +954,7 @@ export default function NewClient() {
   // Name fields for a brand-new saved pricing (edits keep the existing ones).
   const [pricingModes, setPricingModes] = useState([])
   const [intraRate, setIntraRate] = useState('')
+  const [intraByRegion, setIntraByRegion] = useState({})
   const newPricingNameFields = () => ({ modes: pricingModes, ...(savedPricings.length === 0 || !pendingPricingName ? { isDefault: savedPricings.length === 0, pricingName: '' } : { isDefault: false, pricingName: pendingPricingName }) })
   const [expandedRegionCities, setExpandedRegionCities] = useState(null)
   const [regionCitySearch, setRegionCitySearch] = useState('')
@@ -997,6 +998,7 @@ export default function NewClient() {
     setCustomRegionOverrides({})
     setUnmappedDefaultRate('')
     setIntraRate('')
+    setIntraByRegion({})
   }
 
   function startRegionsFresh() {
@@ -1004,6 +1006,7 @@ export default function NewClient() {
     setCustomRegionOverrides({})
     setUnmappedDefaultRate('')
     setIntraRate('')
+    setIntraByRegion({})
   }
 
   // Clones a saved template (built ahead of time from Client Pricing >
@@ -1016,6 +1019,7 @@ export default function NewClient() {
     setCustomRegionOverrides(cloned.overrides)
     setUnmappedDefaultRate(cloned.defaultRate)
     setIntraRate('')
+    setIntraByRegion({})
     setPickingRegionTemplate(false)
   }
 
@@ -1275,7 +1279,7 @@ export default function NewClient() {
           customRegionOverrides: pricingType === 'Custom' && regionMappingType === 'Custom' ? customRegionOverrides : {},
           unmappedDefaultRate: pricingType === 'Custom' && regionMappingType === 'Custom' ? unmappedDefaultRate : '',
           // Light summary of what the Pricing step produced — names, ODA and charges choice — for the client detail page.
-          pricings: savedPricings.map((p) => ({ name: pricingTitle(p), isDefault: !!p.isDefault, modes: p.modes ?? [], intraRate: p.intraRate ?? null, source: p.source, cardCode: p.cardCode ?? p.code ?? '', discount: p.discount ?? 0, regions: p.regions ? p.regions.map((r) => ({ name: r.name, cities: r.cities })) : null })),
+          pricings: savedPricings.map((p) => ({ name: pricingTitle(p), isDefault: !!p.isDefault, modes: p.modes ?? [], intraRate: p.intraRate ?? null, intraByRegion: p.intraByRegion ?? {}, source: p.source, cardCode: p.cardCode ?? p.code ?? '', discount: p.discount ?? 0, regions: p.regions ? p.regions.map((r) => ({ name: r.name, cities: r.cities })) : null })),
           oda: { none: noOda, pincodeCount: odaEntries.length, entries: odaEntries, defaultRate: odaDefaultRate },
           noAdditionalCharges,
         },
@@ -1959,6 +1963,7 @@ export default function NewClient() {
                         setCustomRegionOverrides({ ...p.overrides })
                         setUnmappedDefaultRate(p.defaultRate)
                         setIntraRate(p.intraRate != null ? String(p.intraRate) : null)
+                        setIntraByRegion(Object.fromEntries(Object.entries(p.intraByRegion ?? {}).map(([k, v]) => [k, String(v)])))
                         setRegionFlowStep('rates')
                       }
                     }}
@@ -2186,6 +2191,7 @@ export default function NewClient() {
                         setCustomRegionOverrides({})
                         setUnmappedDefaultRate('')
                         setIntraRate('')
+                        setIntraByRegion({})
                         setRegionFlowStep('map')
                       }
                       if (pricingSource === 'standard-regions') {
@@ -2193,6 +2199,7 @@ export default function NewClient() {
                         setCustomRegionOverrides({})
                         setUnmappedDefaultRate('')
                         setIntraRate(String(RATE_CARDS.find((c) => c.code === 'LTS001')?.intraRate ?? ''))
+                        setIntraByRegion({})
                         setRegionFlowStep('map')
                       }
                     }}
@@ -2287,6 +2294,7 @@ export default function NewClient() {
           setCustomRegionOverrides(cloned.overrides)
           setUnmappedDefaultRate(cloned.defaultRate)
           setIntraRate('')
+          setIntraByRegion({})
           setTemplatePicking(false)
           setRegionFlowStep('rates')
         }}
@@ -2302,7 +2310,7 @@ export default function NewClient() {
         }}
         initial={savedPricings.find((r) => r.id === editingPricingId) ?? null}
         onBackToSources={() => setShowAddPricing(true)}
-        onSave={({ card, discount, discountRaw, edits, edited, intraEdit, intraRate }) => {
+        onSave={({ card, discount, discountRaw, edits, edited, intraEdit, intraRate, intraByRegion }) => {
           const editedKeys = Object.keys(edits)
           const row = {
             kind: 'rate-card',
@@ -2313,6 +2321,7 @@ export default function NewClient() {
             discount,
             discountRaw,
             intraRate,
+            intraByRegion,
             intraEdit,
             edits,
             edited,
@@ -2343,6 +2352,8 @@ export default function NewClient() {
         setDefaultRate={setUnmappedDefaultRate}
         intraRate={intraRate}
         setIntraRate={setIntraRate}
+        intraByRegion={intraByRegion}
+        setIntraByRegion={setIntraByRegion}
         onUseRateCard={() => {
           setEditingPricingId(null)
           setRegionFlowStep('')
@@ -2372,6 +2383,7 @@ export default function NewClient() {
             overrides: { ...customRegionOverrides },
             defaultRate: unmappedDefaultRate,
             intraRate: intraRate === null || intraRate === '' ? null : Number(intraRate),
+            intraByRegion: intraRate === null ? {} : Object.fromEntries(Object.entries(intraByRegion).filter(([, v]) => v !== '').map(([k, v]) => [k, Number(v)])),
           }
           setSavedPricings((rows) =>
             editingPricingId ? rows.map((r) => (r.id === editingPricingId ? { ...r, ...row, version: r.version + 1 } : r)) : [...rows, { ...row, ...newPricingNameFields(), id: Date.now(), version: 1, fresh: true }],
@@ -2379,6 +2391,7 @@ export default function NewClient() {
           setEditingPricingId(null)
           setPricingModes([])
           setIntraRate('')
+          setIntraByRegion({})
         }}
       />
 
