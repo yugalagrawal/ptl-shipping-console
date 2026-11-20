@@ -108,6 +108,8 @@ export default function HubServiceabilityModal({ label, poc, coverage, onSave, o
   // Point of contact for this location — only Location Master passes `poc`; optional, editable here.
   const [pocDraft, setPocDraft] = useState(poc ?? null)
   const [pocEdit, setPocEdit] = useState(null) // the in-progress copy while the pencil is open
+  // Hub coordinates: optional, but if one is typed both are needed and in range.
+  const coordBad = (v) => { const a = v?.lat ?? '', b = v?.lng ?? ''; if (a === '' && b === '') return false; const la = Number(a), lo = Number(b); return a === '' || b === '' || !(la >= -90 && la <= 90) || !(lo >= -180 && lo <= 180) }
   const emailBad = (v) => !!v?.pocEmail && !/^\S+@\S+\.\S+$/.test(v.pocEmail)
   // POC is optional here, but a name, once started, needs both a first and a last name.
   const nameBad = (v) => !!(v?.pocFirstName || v?.pocLastName) && !(namePartOk(v.pocFirstName ?? '') && namePartOk(v.pocLastName ?? ''))
@@ -142,7 +144,7 @@ export default function HubServiceabilityModal({ label, poc, coverage, onSave, o
     if (editingId === id) setEditingId(null)
   }
   function done() {
-    if (pocEdit) { if (emailBad(pocEdit) || nameBad(pocEdit)) return; /* still open: take what's typed */ onSave({ rows: rows.filter((r) => r.state) }, pocEdit); onClose(); return }
+    if (pocEdit) { if (emailBad(pocEdit) || nameBad(pocEdit) || coordBad(pocEdit)) return; /* still open: take what's typed */ onSave({ rows: rows.filter((r) => r.state) }, pocEdit); onClose(); return }
     onSave({ rows: rows.filter((r) => r.state) }, pocDraft ?? undefined)
     onClose()
   }
@@ -165,6 +167,9 @@ export default function HubServiceabilityModal({ label, poc, coverage, onSave, o
                   </span>
                 ) : (
                   <span className="text-slate-400">No point of contact</span>
+                )}
+                {(pocDraft.lat !== '' && pocDraft.lat != null && pocDraft.lng !== '' && pocDraft.lng != null) && (
+                  <span className="shrink-0 tabular-nums text-slate-500">· 📍 Coordinates: {pocDraft.lat}, {pocDraft.lng}</span>
                 )}
                 {!readOnly && (
                   <button type="button" onClick={() => setPocEdit(withParts(pocDraft))} title="Edit point of contact" className="shrink-0 text-slate-400 hover:text-slate-700">
@@ -200,9 +205,21 @@ export default function HubServiceabilityModal({ label, poc, coverage, onSave, o
                       className={`rounded-lg border px-2.5 py-1.5 text-sm focus:outline focus:outline-2 focus:outline-brand-orange/40 ${k === 'pocEmail' && emailBad(pocEdit) ? 'border-red-300' : 'border-slate-200'}`}
                     />
                   ))}
+                  {[['lat', 'Latitude', 'e.g. 26.1445'], ['lng', 'Longitude', 'e.g. 85.3631']].map(([k, label, ph]) => (
+                    <input
+                      key={k}
+                      type="text"
+                      inputMode="decimal"
+                      value={pocEdit[k] ?? ''}
+                      onChange={(e) => setPocEdit({ ...pocEdit, [k]: e.target.value.replace(/[^\d.-]/g, '').replace(/(?!^)-/g, '').replace(/(\..*)\./g, '$1').slice(0, 11) })}
+                      placeholder={`${label} (${ph})`}
+                      aria-label={label}
+                      className={`rounded-lg border px-2.5 py-1.5 text-sm focus:outline focus:outline-2 focus:outline-brand-orange/40 sm:col-span-2 ${coordBad(pocEdit) ? 'border-red-300' : 'border-slate-200'}`}
+                    />
+                  ))}
                 </div>
                 <div className="flex gap-2 text-xs font-medium">
-                  <button type="button" disabled={emailBad(pocEdit) || nameBad(pocEdit)} onClick={() => { setPocDraft(pocEdit); setPocEdit(null) }} className="rounded-lg bg-brand-orange px-3 py-1 text-white hover:bg-brand-orange-dark disabled:opacity-40">Save contact</button>
+                  <button type="button" disabled={emailBad(pocEdit) || nameBad(pocEdit) || coordBad(pocEdit)} onClick={() => { setPocDraft(pocEdit); setPocEdit(null) }} className="rounded-lg bg-brand-orange px-3 py-1 text-white hover:bg-brand-orange-dark disabled:opacity-40">Save contact</button>
                   <button type="button" onClick={() => setPocEdit(null)} className="rounded-lg px-3 py-1 text-slate-500 hover:bg-slate-50">Cancel</button>
                 </div>
               </div>

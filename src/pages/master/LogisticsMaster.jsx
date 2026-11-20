@@ -425,7 +425,7 @@ export default function LogisticsMaster() {
   function openServiceability(row, source = 'table') {
     const code = codeForRow(row)
     if (!code) return
-    setServicing({ code, label: labelForRow(row), poc: { pocName: row.pocName ?? '', pocPhone: row.pocPhone ?? '', pocEmail: row.pocEmail ?? '' }, source })
+    setServicing({ code, label: labelForRow(row), poc: { pocName: row.pocName ?? '', pocPhone: row.pocPhone ?? '', pocEmail: row.pocEmail ?? '', lat: row.lat ?? '', lng: row.lng ?? '' }, source })
   }
   function saveServiceability(coverage, poc) {
     setServiceability((prev) => ({ ...prev, [servicing.code]: coverage }))
