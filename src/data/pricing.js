@@ -115,6 +115,10 @@ export const ZONE_PINCODE_STATS = ZONES.reduce((acc, zone, zi) => {
 // Tier is a discount off the one standard matrix, not a separate matrix.
 export const TIER_DISCOUNTS = { Bronze: 0, Silver: 5, Gold: 10, Platinum: 15 }
 
+// The transport modes a rate card / client pricing can apply to (multi-select).
+// Same four modes used everywhere — water and other are one mode.
+export const PRICING_MODES = ['Surface', 'Rail', 'Air', 'Water/Other']
+
 export const TIER_BADGE = {
   Platinum: 'bg-violet-50 text-violet-700',
   Gold: 'bg-amber-50 text-amber-700',

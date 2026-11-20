@@ -572,8 +572,31 @@ export function clientCodeFor(clientId, groupNameOf = () => '') {
 // pricing"). Each is a standard rate card plus the flat discount negotiated.
 export const EXTRA_PRICINGS_BY_CLIENT = {
   Lenskart: [
-    { cardCode: 'ENT001', discount: 5 },
-    { cardCode: 'EXP001', discount: 0 },
+    { cardCode: 'ENT001', discount: 5, modes: ['Surface'] },
+    { cardCode: 'EXP001', discount: 0, modes: ['Air'] },
   ],
-  Nykaa: [{ cardCode: 'ECO001', discount: 10 }],
+  Nykaa: [{ cardCode: 'ECO001', discount: 10, modes: ['Surface', 'Rail'] }],
+}
+
+// Every pricing attached to a client with the modes it covers — saved by
+// onboarding, or the demo default (Surface) plus the extras above.
+const MODE_OVERRIDES = {}
+// Demo: a card's intra-city rate with the client's discount applied.
+const INTRA_BY_CARD = { ENT001: 3.5, EXP001: 6, ECO001: 3.5 }
+const intraFor = (x) => Math.round((INTRA_BY_CARD[x.cardCode] ?? 4) * (1 - (x.discount || 0) / 100) * 100) / 100
+export const pricingKey = (p) => `${p.name}|${p.cardCode ?? ''}`
+// Edit which modes one pricing covers (from Client Configuration > Pricing Settings).
+export function setPricingModes(clientId, p, modes) {
+  MODE_OVERRIDES[clientId] = { ...(MODE_OVERRIDES[clientId] ?? {}), [pricingKey(p)]: modes }
+}
+export function clientPricings(client, rateCardName = (code) => code) {
+  return basePricings(client, rateCardName).map((p) => ({ ...p, modes: MODE_OVERRIDES[client.id]?.[pricingKey(p)] ?? p.modes }))
+}
+function basePricings(client, rateCardName) {
+  const saved = client.pricingProfile?.pricings
+  if (saved) return saved.map((p) => ({ ...p, modes: p.modes ?? [] }))
+  return [
+    { name: `${client.name} Default Pricing`, isDefault: true, source: 'standard-regions', cardCode: '', discount: 0, modes: ['Surface'], intraRate: 4 },
+    ...(EXTRA_PRICINGS_BY_CLIENT[client.name] ?? []).map((x) => ({ name: rateCardName(x.cardCode), isDefault: false, source: 'rate-card', cardCode: x.cardCode, discount: x.discount, modes: x.modes ?? [], intraRate: intraFor(x) })),
+  ]
 }

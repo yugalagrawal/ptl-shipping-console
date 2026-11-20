@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Icon from './Icon.jsx'
+import { ModeTags } from './ModeSelect.jsx'
 
 // One saved pricing on the client's Pricing step: a header that says what it
 // is at a glance (name, source, version, discount, edits, price range) and an
@@ -25,6 +26,7 @@ export default function SavedPricingCard({ p, index, title, defaultOpen = false,
         <button type="button" onClick={() => setOpen((o) => !o)} className="min-w-0 flex-1 text-left">
           <span className="flex flex-wrap items-baseline gap-x-5 gap-y-0.5 text-xs text-slate-500">
             <span className="text-sm font-semibold text-slate-900">{title ?? `Pricing ${index}`}</span>
+            <ModeTags modes={p.modes} />
             <span>
               <span className="font-semibold text-slate-700">{p.regionNames.length}</span> regions
             </span>
@@ -35,6 +37,11 @@ export default function SavedPricingCard({ p, index, title, defaultOpen = false,
               </span>{' '}
               per kg
             </span>
+            {p.intraRate != null && (
+              <span>
+                Intra-city <span className="font-semibold text-slate-700">₹{fmt(p.intraRate)}</span> per kg
+              </span>
+            )}
           </span>
           <span className="mt-0.5 block text-[10px] leading-tight text-slate-400">{SOURCE_LABEL[p.source ?? (p.kind === 'rate-card' ? 'rate-card' : 'standard-regions')]}</span>
         </button>

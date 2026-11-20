@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import IntraRateField from './IntraRateField.jsx'
 import Icon from './Icon.jsx'
 import { RATE_CARDS } from '../data/standardRateCards.js'
 import indiaShape from '../data/indiaStatePaths.json'
@@ -492,7 +493,7 @@ export function RegionMappingModal({ name, regions, setRegions, onCancel, onSave
   )
 }
 
-function RatesModal({ regions, overrides, setOverrides, defaultRate, setDefaultRate, onViewMapping, onCancel, onSave }) {
+function RatesModal({ regions, overrides, setOverrides, defaultRate, setDefaultRate, intraRate, setIntraRate, onViewMapping, onCancel, onSave }) {
   const [hover, setHover] = useState(null) // [oi, di]
   const key = (o, d) => `${o}|${d}`
   const dflt = Number(defaultRate) > 0 ? Number(defaultRate) : null
@@ -551,6 +552,8 @@ function RatesModal({ regions, overrides, setOverrides, defaultRate, setDefaultR
             View region mapping
           </button>
         </div>
+
+        {setIntraRate && <IntraRateField className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5" value={intraRate ?? ''} onChange={setIntraRate} />}
 
         <div className="mt-3 flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
           <span className="inline-flex items-center gap-1.5">
@@ -663,7 +666,7 @@ function RatesModal({ regions, overrides, setOverrides, defaultRate, setDefaultR
 // Start with Standard Regions lands straight on the Region Mapping editor.
 // Saving blocks empty regions; unchanged standard regions are pointed to the
 // LT standard rate card instead; anything edited goes on to Set rates.
-export default function ClientRegionFlow({ step, setStep, name, regions, setRegions, overrides, setOverrides, defaultRate, setDefaultRate, onSavePricing, onUseRateCard }) {
+export default function ClientRegionFlow({ step, setStep, name, regions, setRegions, overrides, setOverrides, defaultRate, setDefaultRate, intraRate, setIntraRate, onSavePricing, onUseRateCard }) {
   const [snapshot, setSnapshot] = useState(null)
   const [from, setFrom] = useState('first')
   const [attempted, setAttempted] = useState(false)
@@ -722,6 +725,8 @@ export default function ClientRegionFlow({ step, setStep, name, regions, setRegi
       setOverrides={setOverrides}
       defaultRate={defaultRate}
       setDefaultRate={setDefaultRate}
+      intraRate={intraRate}
+      setIntraRate={setIntraRate}
       onViewMapping={() => {
         setSnapshot(JSON.parse(JSON.stringify(regions)))
         setFrom('rates')

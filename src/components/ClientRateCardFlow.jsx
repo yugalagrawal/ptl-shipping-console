@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import IntraRateField from './IntraRateField.jsx'
 import Icon from './Icon.jsx'
 import { Shell, RegionMappingModal } from './ClientRegionFlow.jsx'
 import { RATE_CARDS } from '../data/standardRateCards.js'
@@ -80,11 +81,12 @@ function PickCard({ onBack, onClose, onContinue, preselectCode }) {
   )
 }
 
-function SetRates({ tier, card, discount, setDiscount, edits, setEdits, onBack, onClose, onSave, onViewMapping }) {
+function SetRates({ tier, card, discount, setDiscount, edits, setEdits, intraEdit, setIntraEdit, onBack, onClose, onSave, onViewMapping }) {
   const [hover, setHover] = useState(null) // [o, c]
   const d = Math.min(100, Math.max(0, Number(discount) || 0))
   const base = (o, c) => round2(card.grid[o][c] * (1 - d / 100))
   const editedCount = Object.keys(edits).length
+  const intraBase = round2((card.intraRate ?? 0) * (1 - d / 100))
 
   function setCell(o, c, raw) {
     if (!/^\d*\.?\d{0,2}$/.test(raw)) return
@@ -148,6 +150,13 @@ function SetRates({ tier, card, discount, setDiscount, edits, setEdits, onBack, 
             View region mapping
           </button>
         </div>
+
+        <IntraRateField
+          className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5"
+          value={intraEdit === null ? null : intraEdit !== '' ? intraEdit : String(intraBase)}
+          onChange={(v) => setIntraEdit(v === null ? null : v !== '' && Number(v) === intraBase ? '' : v)}
+          hint={`when pickup and delivery are in the same city${intraEdit ? ` · edited, card price ₹${fmt(intraBase)}` : ''}`}
+        />
 
         <div className="mb-0 mt-3 flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
           <span className="inline-flex items-center gap-1.5">
@@ -242,7 +251,7 @@ function SetRates({ tier, card, discount, setDiscount, edits, setEdits, onBack, 
         <button type="button" onClick={onBack} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
           Back
         </button>
-        <button type="button" onClick={() => onSave({ card, discount: d, discountRaw: discount, edits, edited: editedCount })} className="rounded-xl bg-brand-orange px-5 py-2 text-sm font-medium text-white shadow-soft hover:bg-brand-orange-dark">
+        <button type="button" onClick={() => onSave({ card, discount: d, discountRaw: discount, edits, edited: editedCount, intraEdit, intraRate: intraEdit === null ? null : intraEdit !== '' ? Number(intraEdit) : intraBase })} className="rounded-xl bg-brand-orange px-5 py-2 text-sm font-medium text-white shadow-soft hover:bg-brand-orange-dark">
           Save pricing
         </button>
       </div>
@@ -255,12 +264,14 @@ export default function ClientRateCardFlow({ tier, step, setStep, onBackToSource
   const [card, setCard] = useState(null)
   const [discount, setDiscount] = useState('')
   const [edits, setEdits] = useState({}) // 'o|d' -> value
+  const [intraEdit, setIntraEdit] = useState('')
   // Re-opening a saved pricing resumes it on Set rates with its discount and edits.
   useEffect(() => {
     if (initial) {
       setCard(RATE_CARDS.find((c) => c.code === initial.cardCode) ?? null)
       setDiscount(initial.discountRaw ?? '')
       setEdits(initial.edits ?? {})
+      setIntraEdit(initial.intraEdit === undefined ? '' : initial.intraEdit)
     }
   }, [initial])
   const regions = useMemo(() => buildStandardRegionsFromSheet(freshRegionId), [])
@@ -279,6 +290,7 @@ export default function ClientRateCardFlow({ tier, step, setStep, onBackToSource
           if (c.code !== card?.code) {
             setDiscount('')
             setEdits({})
+            setIntraEdit('')
           }
           setCard(c)
           setStep('rates')
@@ -295,6 +307,8 @@ export default function ClientRateCardFlow({ tier, step, setStep, onBackToSource
       setDiscount={setDiscount}
       edits={edits}
       setEdits={setEdits}
+      intraEdit={intraEdit}
+      setIntraEdit={setIntraEdit}
       onClose={close}
       onBack={() => (initial ? setStep('') : setStep('pick'))}
       onViewMapping={() => setStep('map')}
@@ -302,6 +316,7 @@ export default function ClientRateCardFlow({ tier, step, setStep, onBackToSource
         onSave(r)
         setDiscount('')
         setEdits({})
+        setIntraEdit('')
         close()
       }}
     />

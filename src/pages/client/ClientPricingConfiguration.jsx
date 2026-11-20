@@ -9,6 +9,8 @@ import ClientTemplateFlow from '../../components/ClientTemplateFlow.jsx'
 import { buildStandardRegionsFromSheet, REGIONS } from '../../data/geoMaster.js'
 import { RATE_CARDS, computeRateCardGrid } from '../../data/standardRateCards.js'
 import PricingSourceArt from '../../components/PricingSourceArt.jsx'
+import { ModeSelect, ModeTags } from '../../components/ModeSelect.jsx'
+import IntraRateField from '../../components/IntraRateField.jsx'
 import OdaListManager from '../../components/OdaListManager.jsx'
 import {
   ZONES as ALL_ZONES,
@@ -646,6 +648,8 @@ export default function ClientPricingConfiguration() {
   const [newCardCode, setNewCardCode] = useState('')
   const [newCardName, setNewCardName] = useState('')
   const [newCardDescription, setNewCardDescription] = useState('')
+  const [newCardModes, setNewCardModes] = useState([])
+  const [newCardIntra, setNewCardIntra] = useState('')
   const [codeEditing, setCodeEditing] = useState(false)
   const [nameOpen, setNameOpen] = useState(false)
   // A card created via finalizeCreateRateCard isn't "real" until its first
@@ -694,6 +698,8 @@ export default function ClientPricingConfiguration() {
     setNewCardCode('')
     setNewCardName('')
     setNewCardDescription('')
+    setNewCardModes([])
+    setNewCardIntra('')
     setCodeEditing(false)
     setNameOpen(false)
     setCreateStep('details')
@@ -708,7 +714,7 @@ export default function ClientPricingConfiguration() {
   }
 
   function goToSourceStep() {
-    if (!codeValid || !newCardName.trim() || !newCardDescription.trim() || codeTaken) return
+    if (!codeValid || !newCardName.trim() || !newCardDescription.trim() || newCardModes.length === 0 || codeTaken) return
     setRcSource('')
     setCreateStep('source')
   }
@@ -733,7 +739,7 @@ export default function ClientPricingConfiguration() {
     const id = slugFromCode(code) || slugFromCode(name)
     if (rateCards.some((c) => c.id === id)) return
     const matrixRows = sourceMatrix.map((row) => [...row])
-    setRateCards((cards) => [...cards, { id, code, name, description }])
+    setRateCards((cards) => [...cards, { id, code, name, description, modes: newCardModes, intraRate: newCardIntra === null ? null : newCardIntra === '' ? 0 : Number(newCardIntra) }])
     setMatricesByCardId((byId) => ({ ...byId, [id]: matrixRows }))
     setHistoriesByCardId((byId) => ({ ...byId, [id]: [] }))
     setShowCreateRateCardModal(false)
@@ -805,7 +811,7 @@ export default function ClientPricingConfiguration() {
         return v !== undefined && v !== '' ? Number(v) : dflt
       }),
     )
-    setRateCards((cards) => [...cards, { id, code, name, description, zones: newRegions.map((r) => r.name), regions: JSON.parse(JSON.stringify(newRegions)) }])
+    setRateCards((cards) => [...cards, { id, code, name, description, modes: newCardModes, intraRate: newCardIntra === null ? null : newCardIntra === '' ? 0 : Number(newCardIntra), zones: newRegions.map((r) => r.name), regions: JSON.parse(JSON.stringify(newRegions)) }])
     setMatricesByCardId((byId) => ({ ...byId, [id]: rows }))
     setHistoriesByCardId((byId) => ({ ...byId, [id]: [] }))
     setCreateStep('details')
@@ -824,6 +830,7 @@ export default function ClientPricingConfiguration() {
   const [showUpdateRateCardModal, setShowUpdateRateCardModal] = useState(false)
   const [showRateCardHistoryModal, setShowRateCardHistoryModal] = useState(false)
   const [draftMatrix, setDraftMatrix] = useState(null)
+  const [draftIntra, setDraftIntra] = useState(null) // null = rule off, else string rate
   const [additionalCharges, setAdditionalCharges] = useState(ADDITIONAL_CHARGES_MASTER)
   const [showNewChargeModal, setShowNewChargeModal] = useState(false)
   const [showRulesListModal, setShowRulesListModal] = useState(false)
@@ -1032,6 +1039,7 @@ export default function ClientPricingConfiguration() {
 
   function openUpdateRateCardModal() {
     setDraftMatrix(currentMatrix.map((row) => [...row]))
+    setDraftIntra(selectedRateCard.intraRate == null ? null : String(selectedRateCard.intraRate))
     setShowUpdateRateCardModal(true)
   }
 
@@ -1052,19 +1060,26 @@ export default function ClientPricingConfiguration() {
     return changes
   }, [draftMatrix, currentMatrix])
 
+  const savedIntra = selectedRateCard.intraRate == null ? null : Number(selectedRateCard.intraRate)
+  const draftIntraNum = draftIntra === null ? null : Number(draftIntra) || 0
+  const intraChanged = draftMatrix !== null && draftIntraNum !== savedIntra
+  const changeCount = draftChanges.length + (intraChanged ? 1 : 0)
+
   function handleSaveRateCard() {
     // Clicking Save is an explicit confirm — even with nothing to record in
     // history (e.g. a from-scratch card with blank cells untouched), a
     // just-created pending card is now considered real and kept.
     setPendingNewCard(null)
-    if (draftChanges.length === 0) {
+    if (changeCount === 0) {
       setShowUpdateRateCardModal(false)
       return
     }
+    const allChanges = [...draftChanges, ...(intraChanged ? [{ origin: 'Intra-city rate', dest: 'same city', from: savedIntra ?? 0, to: draftIntraNum ?? 0 }] : [])]
+    if (intraChanged) setRateCards((cards) => cards.map((c) => (c.id === selectedRateCard.id ? { ...c, intraRate: draftIntraNum } : c)))
     const today = todayISO()
     setRateCardHistory((history) => [
       ...history.map((v) => (v.effectiveTo === null ? { ...v, effectiveTo: today } : v)),
-      { id: `v${history.length + 1}`, effectiveFrom: today, effectiveTo: null, updatedBy: user?.name ?? 'Unknown', changes: draftChanges },
+      { id: `v${history.length + 1}`, effectiveFrom: today, effectiveTo: null, updatedBy: user?.name ?? 'Unknown', changes: allChanges },
     ])
     setCurrentMatrix(draftMatrix.map((row) => [...row]))
     setShowUpdateRateCardModal(false)
@@ -1151,6 +1166,7 @@ export default function ClientPricingConfiguration() {
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="truncate text-base font-semibold text-slate-900">{selectedRateCard.name}</h2>
                 <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-500">{selectedRateCard.code}</span>
+                <ModeTags modes={selectedRateCard.modes} />
               </div>
               <p className="mt-0.5 text-xs text-slate-500">INR per kg · origin (row) to destination (column)</p>
             </div>
@@ -1295,6 +1311,7 @@ export default function ClientPricingConfiguration() {
                         <span className="truncate text-sm font-semibold text-slate-800">{c.name}</span>
                         <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-slate-500">{c.code}</span>
                       </span>
+                      <ModeTags modes={c.modes} className="mt-1" />
                       {c.description && <span className="mt-0.5 block truncate text-xs text-slate-500">{c.description}</span>}
                       <span className="mt-0.5 block text-xs text-slate-400">
                         {(c.zones ?? ALL_ZONES).length} regions · {range}
@@ -1384,6 +1401,16 @@ export default function ClientPricingConfiguration() {
             )}
 
             <div>
+              <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                Modes <span className="text-brand-orange-dark">*</span>
+              </span>
+              <ModeSelect value={newCardModes} onChange={setNewCardModes} />
+              <p className="mt-1.5 text-xs text-slate-400">Pick every transport mode this rate card applies to.</p>
+            </div>
+
+            <IntraRateField value={newCardIntra} onChange={setNewCardIntra} restore="4" />
+
+            <div>
               <span className="mb-1 flex items-center justify-between text-xs font-medium text-slate-600">
                 <span>
                   Description <span className="text-brand-orange-dark">*</span>
@@ -1407,7 +1434,7 @@ export default function ClientPricingConfiguration() {
               <button
                 type="button"
                 onClick={goToSourceStep}
-                disabled={!codeValid || !newCardName.trim() || !newCardDescription.trim() || codeTaken}
+                disabled={!codeValid || !newCardName.trim() || !newCardDescription.trim() || newCardModes.length === 0 || codeTaken}
                 className="rounded-lg bg-brand-orange px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
@@ -1524,6 +1551,7 @@ export default function ClientPricingConfiguration() {
         return (
           <Shell wide="max-w-5xl" title={`Update rate card · ${selectedRateCard.name}`} onClose={closeUpdateRateCardModal}>
             <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+              <IntraRateField className="mb-3 rounded-xl bg-slate-50 px-3 py-2.5" restore="4" value={draftIntra} onChange={setDraftIntra} />
               <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-sm border border-brand-orange bg-brand-orange/10" />
@@ -1608,7 +1636,7 @@ export default function ClientPricingConfiguration() {
             </div>
             <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-6 py-3">
               <p className="text-xs text-slate-500">
-                {draftChanges.length === 0 ? 'No changes yet.' : `${draftChanges.length} price${draftChanges.length === 1 ? '' : 's'} changed. Saving publishes a new version.`}
+                {changeCount === 0 ? 'No changes yet.' : `${changeCount} price${changeCount === 1 ? '' : 's'} changed. Saving publishes a new version.`}
               </p>
               <div className="flex gap-2">
                 <button type="button" onClick={closeUpdateRateCardModal} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
@@ -1617,7 +1645,7 @@ export default function ClientPricingConfiguration() {
                 <button
                   type="button"
                   onClick={handleSaveRateCard}
-                  disabled={draftChanges.length === 0}
+                  disabled={changeCount === 0}
                   className="rounded-xl bg-brand-orange px-5 py-2 text-sm font-medium text-white shadow-soft hover:bg-brand-orange-dark disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Save new version

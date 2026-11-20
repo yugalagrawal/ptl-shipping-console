@@ -10,6 +10,8 @@
 export const RATE_CARDS = [
   {
     code: 'LTS001',
+    modes: ['Surface'],
+    intraRate: 4, // Rs/kg when pickup and delivery are in the same city
     name: 'LT_Standard_Rate_Card',
     note: 'LetsTransport standard base freight',
     grid: [
@@ -35,14 +37,20 @@ export const RATE_CARDS = [
 // rate cards. Replace each `grid` with the real sheet when supplied.
 const scaled = (factor) => RATE_CARDS[0].grid.map((row) => row.map((v) => Math.round((v * factor) / 0.25) * 0.25))
 RATE_CARDS.push(
-  { code: 'SAL001', name: 'Sale Basic Rate Card', note: 'Demo values · basic sales card', grid: scaled(1.1) },
-  { code: 'ENT001', name: 'Enterprise Surface', note: 'Demo values · high-volume clients', grid: scaled(0.92) },
-  { code: 'EXP001', name: 'Express Priority', note: 'Demo values · faster transit', grid: scaled(1.15) },
-  { code: 'ECO001', name: 'E-commerce Bulk', note: 'Demo values · marketplace sellers', grid: scaled(0.88) },
+  { code: 'SAL001', modes: ['Surface'], intraRate: 4.5, name: 'Sale Basic Rate Card', note: 'Demo values · basic sales card', grid: scaled(1.1) },
+  { code: 'ENT001', modes: ['Surface'], intraRate: 3.5, name: 'Enterprise Surface', note: 'Demo values · high-volume clients', grid: scaled(0.92) },
+  { code: 'EXP001', modes: ['Air'], intraRate: 6, name: 'Express Priority', note: 'Demo values · faster transit', grid: scaled(1.15) },
+  { code: 'ECO001', modes: ['Surface', 'Rail'], intraRate: 3.5, name: 'E-commerce Bulk', note: 'Demo values · marketplace sellers', grid: scaled(0.88) },
 )
 
 // Final 13x13 grid for a client's rate-card pricing: the card's prices with the
 // flat discount applied, then any hand-edited cells (keys "row|col") on top.
+// Intra-city rate after the flat discount (a hand-edited value wins).
+export function computeIntraRate(card, discount, edited) {
+  if (edited !== undefined && edited !== '') return Number(edited)
+  return Math.round((card.intraRate ?? 0) * (1 - (Number(discount) || 0) / 100) * 100) / 100
+}
+
 export function computeRateCardGrid(card, discount, edits) {
   const f = 1 - (Number(discount) || 0) / 100
   return card.grid.map((row, o) =>

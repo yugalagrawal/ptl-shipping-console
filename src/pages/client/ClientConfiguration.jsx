@@ -4,7 +4,9 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import Avatar from '../../components/Avatar.jsx'
 import Icon from '../../components/Icon.jsx'
 import { card, thCls, tdCls, rowCls, btnPrimary, btnSecondary } from '../../components/ui.js'
-import { ACTIVE_CLIENTS_SEED, PENDING_CLIENTS_SEED, APPROVAL_STAGE_LABEL, APPROVAL_STAGE_BADGE, clientCodeFor } from '../../data/clients.js'
+import { ACTIVE_CLIENTS_SEED, PENDING_CLIENTS_SEED, APPROVAL_STAGE_LABEL, APPROVAL_STAGE_BADGE, clientCodeFor, clientPricings, setPricingModes, pricingKey } from '../../data/clients.js'
+import { PRICING_MODES } from '../../data/pricing.js'
+import { RATE_CARDS } from '../../data/standardRateCards.js'
 import { groupById } from '../../data/groups.js'
 import { hoursAgo } from '../../components/clientList.jsx'
 import { ColumnTh, SortPanel, MultiSelectPanel } from '../../components/ColumnMenu.jsx'
@@ -510,15 +512,90 @@ function ConsignorConsigneeTab({ client, canEdit }) {
   )
 }
 
-// Pricing Settings isn't built yet — two feature tiles shown faded under a big stamp.
+// Which rate cards / pricings this client has, per transport mode. Editable:
+// remove a card from a mode (×) or attach another one (+ Add).
+function RateCardsByMode({ client, canEdit }) {
+  const [, bump] = useState(0)
+  const [menu, setMenu] = useState(null)
+  const pricings = clientPricings(client, (code) => RATE_CARDS.find((c) => c.code === code)?.name ?? code)
+  const label = (p) => p.pricingName || p.name
+  const change = (p, modes) => {
+    setPricingModes(client.id, p, modes)
+    setMenu(null)
+    bump((n) => n + 1)
+  }
+  return (
+    <section className={card}>
+      <div className="flex items-baseline justify-between gap-3 border-b border-slate-100 px-5 py-2.5">
+        <span className="text-sm font-semibold text-slate-900">Rate cards by mode</span>
+        <span className="text-xs text-slate-400">{pricings.length} {pricings.length === 1 ? 'pricing' : 'pricings'} on this client</span>
+      </div>
+      <div className="grid gap-3 p-4 sm:grid-cols-2">
+        {PRICING_MODES.map((m) => {
+          const list = pricings.filter((p) => p.modes.includes(m))
+          const available = pricings.filter((p) => !p.modes.includes(m))
+          return (
+            <div key={m} className={`relative rounded-xl p-3.5 ${list.length ? 'bg-white ring-1 ring-slate-200' : 'border border-dashed border-slate-300 bg-slate-50/60'}`}>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <span className={`h-2 w-2 rounded-full ${list.length ? 'bg-brand-orange' : 'bg-slate-300'}`} />
+                  {m}
+                </span>
+                <span className="text-xs text-slate-400">{list.length ? `${list.length} rate ${list.length === 1 ? 'card' : 'cards'}` : 'None'}</span>
+              </div>
+              <div className="mt-3 flex min-h-[32px] flex-wrap items-center gap-2">
+                {list.map((p) => (
+                  <span key={pricingKey(p)} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 py-1 pl-2.5 pr-1.5 text-xs text-slate-700 ring-1 ring-slate-200">
+                    <span className="font-medium">{label(p)}</span>
+                    {p.cardCode && <span className="text-slate-400">{p.cardCode}</span>}
+                    {p.intraRate != null && <span className="text-slate-400">· Intra ₹{p.intraRate}/kg</span>}
+                    {p.isDefault && <span className="rounded bg-orange-50 px-1 text-[10px] font-semibold uppercase text-brand-orange-dark">Default</span>}
+                    {canEdit && (
+                      <button
+                        type="button"
+                        disabled={p.modes.length <= 1}
+                        title={p.modes.length <= 1 ? 'A pricing needs at least one mode' : `Remove from ${m}`}
+                        onClick={() => change(p, p.modes.filter((x) => x !== m))}
+                        className="flex h-4 w-4 items-center justify-center rounded text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </span>
+                ))}
+                {!list.length && !canEdit && <span className="text-xs text-slate-300">Not set up</span>}
+                {canEdit && available.length > 0 && (
+                  <button type="button" onClick={() => setMenu(menu === m ? null : m)} className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-500 hover:border-brand-orange hover:text-brand-orange-dark">
+                    + Add rate card
+                  </button>
+                )}
+              </div>
+              {menu === m && (
+                <div className="absolute left-3 right-3 top-full z-10 mt-1 rounded-xl bg-white p-1 shadow-lg ring-1 ring-slate-200">
+                  {available.map((p) => (
+                    <button key={pricingKey(p)} type="button" onClick={() => change(p, [...p.modes, m])} className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-50">
+                      <span className="font-medium text-slate-800">{label(p)}</span>
+                      <span className="text-xs text-slate-400">{p.modes.join(' · ')}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+// Pricing conditions isn't built yet — one feature tile shown faded under a big stamp.
 function PricingSettingsPreview() {
   const items = [
-    { icon: 'tag', title: 'Rate cards', note: 'More than one rate card? Choose which one applies — by dates, trips and more.' },
-    { icon: 'calculator', title: 'Pricing conditions', note: 'Choose when each additional charge gets applied.' },
+    { icon: 'calculator', title: 'Pricing conditions', note: 'Choose when each additional charge gets applied, and which rate card applies by dates or trips.' },
   ]
   return (
     <div className="relative pt-2">
-      <div className="pointer-events-none grid select-none gap-4 opacity-45 sm:grid-cols-2" aria-hidden="true">
+      <div className="pointer-events-none grid select-none gap-4 opacity-45" aria-hidden="true">
         {items.map((it) => (
           <div key={it.title} className={`p-6 ${card}`}>
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-brand-orange-dark">
@@ -605,7 +682,10 @@ function ClientConfigForm({ client, canEdit, initialTab }) {
         {currentTab.id === 'consignor-consignee' ? (
           <ConsignorConsigneeTab client={client} canEdit={canEdit} />
         ) : currentTab.id === 'pricing-settings' ? (
-          <PricingSettingsPreview />
+          <>
+            <RateCardsByMode client={client} canEdit={canEdit} />
+            <PricingSettingsPreview />
+          </>
         ) : currentTab.cards.length === 0 ? (
           <div className={`p-6 text-sm text-slate-400 ${card}`}>Fields for this tab haven't been defined yet.</div>
         ) : (

@@ -11,7 +11,8 @@ import { freshRegionId } from '../../data/regionMapping.js'
 import { RegionMappingModal } from '../../components/ClientRegionFlow.jsx'
 import { DEFAULT_ODA_RATES, getDefaultOdaEntries } from '../../data/odaPincodes.js'
 import { TIER_BADGE, ZONES } from '../../data/pricing.js'
-import { ACTIVE_CLIENTS_SEED, EXTRA_PRICINGS_BY_CLIENT, clientCodeFor } from '../../data/clients.js'
+import { ModeTags } from '../../components/ModeSelect.jsx'
+import { ACTIVE_CLIENTS_SEED, clientPricings, clientCodeFor } from '../../data/clients.js'
 import { groupById } from '../../data/groups.js'
 import { LT_USERS } from '../../data/users.js'
 
@@ -137,9 +138,11 @@ function RateCardRow({ client, pricing, index }) {
           <div className="text-sm font-semibold text-slate-900">
             {pricing.name}
             {pricing.isDefault && <span className="ml-2 text-xs font-normal text-slate-400">Default</span>}
+            {pricing.modes?.length > 0 && <ModeTags modes={pricing.modes} className="ml-2 align-middle" />}
           </div>
           <div className="mt-0.5 text-xs text-slate-500">
             {st.regions} {st.regions === 1 ? 'Region' : 'Regions'} · {st.states} {st.states === 1 ? 'State' : 'States'} · {st.cities.toLocaleString('en-IN')} {st.cities === 1 ? 'City' : 'Cities'}
+            {pricing.intraRate != null && <span> · Intra-city ₹{pricing.intraRate}/kg</span>}
             {pricing.cardCode && <span className="text-slate-400"> · {pricing.cardCode}</span>}
             {pricing.discount ? <span className="text-slate-400"> · {pricing.discount}% off</span> : null}
           </div>
@@ -187,14 +190,7 @@ function Commercials({ client }) {
   const [open, setOpen] = useState(true)
   const b = client.details?.billing ?? {}
   const pp = client.pricingProfile
-  const pricings =
-    pp?.pricings ?? [
-      { name: `${client.name} Default Pricing`, isDefault: true, source: 'standard-regions', cardCode: '', discount: 0 },
-      ...(EXTRA_PRICINGS_BY_CLIENT[client.name] ?? []).map((x) => {
-        const rc = RATE_CARDS.find((c) => c.code === x.cardCode)
-        return { name: rc?.name ?? x.cardCode, isDefault: false, source: 'rate-card', cardCode: x.cardCode, discount: x.discount }
-      }),
-    ]
+  const pricings = clientPricings(client, (code) => RATE_CARDS.find((c) => c.code === code)?.name ?? code)
   const oda = pp?.oda ?? { none: false, pincodeCount: getDefaultOdaEntries().length, defaultRate: DEFAULT_ODA_RATES }
   const odaEntries = oda.entries ?? getDefaultOdaEntries()
   // One entry per billing document type (Agreement, Rate Card, Communications, Others), each with its files.
