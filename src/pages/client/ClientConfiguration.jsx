@@ -10,7 +10,7 @@ import { RATE_CARDS } from '../../data/standardRateCards.js'
 import { groupById } from '../../data/groups.js'
 import { hoursAgo } from '../../components/clientList.jsx'
 import { ColumnTh, SortPanel, MultiSelectPanel } from '../../components/ColumnMenu.jsx'
-import { CLIENT_CONFIG_TABS, CLIENT_CONFIG_FIELDS_BY_ID, DOCKET_SERIES_ASSIGNED, getClientConfigValues, saveClientConfigValues, getClientConfigUpdatedAt } from '../../data/clientConfigFields.js'
+import { CLIENT_CONFIG_TABS, CLIENT_CONFIG_FIELDS_BY_ID, DOCKET_SERIES_ASSIGNED, getClientConfigValues, getClientConfigUpdatedAt, defaultClientConfigValues } from '../../data/clientConfigFields.js'
 import { fmtDocket } from '../../data/docketNumber.js'
 import { validateRanges, rangeUsage, takenRanges, suggestBlock, blockOfNumber, extendTo, SERIES_DIGITS } from '../../data/docketSeries.js'
 import { peekNextDocketNumber } from '../../data/dockets.js'
@@ -20,18 +20,27 @@ import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import PartyFormModal from '../../components/PartyFormModal.jsx'
 import { guessSiteType } from '../../data/parties.js'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { submitConfigChange, pendingConfigChange, lastConfigDecision, withdrawConfigChange, CONFIG_CHANGE_STATUS, CONFIG_CHANGE_LABEL, CONFIG_CHANGE_BADGE } from '../../data/configChanges.js'
 
 // One field row — label on the left, its dropdown on the right. Only
 // deliberately-changed fields get a callout (an "Overridden" badge) — a
 // field still on its "Preferred Ideal" default stays visually quiet, so the
 // handful of real overrides actually stand out instead of getting lost among
 // 30 identical "Preferred default" captions.
-function ConfigField({ field, value, onChange, readOnly }) {
-  const isDefault = value === field.default
+// `firstTime`: a client being onboarded for the first time has nothing to "override", so no Overridden tags.
+// `changeFrom`: set when an approver is looking at a requested change — the live value this field would replace.
+function ConfigField({ field, value, onChange, readOnly, firstTime, changeFrom, changeKind = 'request' }) {
+  const requested = changeFrom !== undefined
+  const isDefault = firstTime || requested || value === field.default
   return (
     <label className="block">
       <span className="mb-1 flex items-center gap-1.5 text-xs text-slate-400">
         {field.label}
+        {requested && (
+          <span className={`shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${changeKind === 'default' ? 'bg-brand-orange/10 text-brand-orange-dark' : 'bg-violet-100 text-violet-700'}`}>
+            {changeKind === 'default' ? 'Changed' : 'Change requested'}
+          </span>
+        )}
         {!isDefault && (
           <span className="rounded-full bg-brand-orange/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-orange-dark">Overridden</span>
         )}
@@ -41,7 +50,7 @@ function ConfigField({ field, value, onChange, readOnly }) {
         disabled={readOnly}
         onChange={(e) => onChange(field.id, e.target.value)}
         className={`w-full rounded-lg border bg-white px-3 py-1.5 text-sm font-medium text-slate-900 focus:outline focus:outline-2 focus:outline-brand-orange/40 disabled:cursor-not-allowed disabled:text-slate-500 ${
-          isDefault ? 'border-slate-200' : 'border-brand-orange/40'
+          requested ? (changeKind === 'default' ? 'border-brand-orange/40' : 'border-violet-400 bg-violet-50/40') : isDefault ? 'border-slate-200' : 'border-brand-orange/40'
         }`}
       >
         {field.options.map((opt) => (
@@ -50,6 +59,11 @@ function ConfigField({ field, value, onChange, readOnly }) {
           </option>
         ))}
       </select>
+      {requested && (
+        <span className="mt-1 block text-[11px] text-slate-400">
+          {changeKind === 'default' ? 'Default' : 'Live now'}: <span className={changeKind === 'default' ? '' : 'line-through'}>{changeFrom}</span>
+        </span>
+      )}
     </label>
   )
 }
@@ -196,7 +210,7 @@ function PricingConditionsList({ fieldIds, othersFieldIds, values, onChange, rea
   )
 }
 
-function ConfigCard({ title, fieldIds, othersFieldIds, layout, columns, rows, values, onChange, readOnly, clientId, yetToBuild, comingSoon }) {
+export function ConfigCard({ title, fieldIds, othersFieldIds, layout, columns, rows, values, onChange, readOnly, clientId, yetToBuild, comingSoon, firstTime, diff, diffKind }) {
   return (
     <div className={`overflow-hidden ${card}`}>
       <div className="flex items-center gap-2 border-b border-slate-100 px-5 py-2.5 text-sm font-semibold text-slate-900">
@@ -218,7 +232,7 @@ function ConfigCard({ title, fieldIds, othersFieldIds, layout, columns, rows, va
           {rows.map((row, i) => (
             <Fragment key={i}>
               <div className={`grid gap-x-6 gap-y-4 sm:grid-cols-2 ${row.length >= 4 ? 'lg:grid-cols-4' : row.length === 3 ? 'lg:grid-cols-3' : ''}`}>
-                {row.map((fieldId) => <ConfigField key={fieldId} field={CLIENT_CONFIG_FIELDS_BY_ID[fieldId]} value={values[fieldId]} onChange={onChange} readOnly={readOnly} />)}
+                {row.map((fieldId) => <ConfigField key={fieldId} field={CLIENT_CONFIG_FIELDS_BY_ID[fieldId]} value={values[fieldId]} onChange={onChange} readOnly={readOnly} firstTime={firstTime || Boolean(diff)} changeFrom={diff?.[fieldId]} changeKind={diffKind} />)}
               </div>
               {row.includes('docket-series') && values['docket-series'] === DOCKET_SERIES_ASSIGNED && (
                 <SeriesPanel clientId={clientId} ranges={values['docket-series-ranges'] ?? []} onChange={(next) => onChange('docket-series-ranges', next)} readOnly={readOnly} />
@@ -230,7 +244,7 @@ function ConfigCard({ title, fieldIds, othersFieldIds, layout, columns, rows, va
       <div className={`grid gap-x-6 gap-y-4 sm:grid-cols-2 ${columns === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} ${yetToBuild ? 'pointer-events-none opacity-50' : ''}`}>
         {fieldIds.map((fieldId) => (
           <Fragment key={fieldId}>
-            <ConfigField field={CLIENT_CONFIG_FIELDS_BY_ID[fieldId]} value={values[fieldId]} onChange={onChange} readOnly={readOnly || yetToBuild} />
+            <ConfigField field={CLIENT_CONFIG_FIELDS_BY_ID[fieldId]} value={values[fieldId]} onChange={onChange} readOnly={readOnly || yetToBuild} firstTime={firstTime || Boolean(diff)} changeFrom={diff?.[fieldId]} changeKind={diffKind} />
           </Fragment>
         ))}
         {fieldIds.includes('docket-series') && values['docket-series'] === DOCKET_SERIES_ASSIGNED && (
@@ -589,9 +603,41 @@ function PricingSettingsPreview() {
   )
 }
 
+// Body of one Client Configuration tab. Driven entirely by CLIENT_CONFIG_TABS, so
+// a tab or card added there shows up here — and in the onboarding review popup —
+// without touching either screen.
+export function ConfigTabBody({ tab, client, values, onChange, readOnly, canEdit, firstTime, diff, diffKind }) {
+  return (
+    <div className="space-y-4">
+      {tab.id === 'consignor-consignee' ? (
+        <ConsignorConsigneeTab client={client} canEdit={canEdit} />
+      ) : tab.id === 'pricing-settings' ? (
+        <>
+          <RateCardsByMode client={client} />
+          <PricingSettingsPreview />
+        </>
+      ) : tab.cards.length === 0 ? (
+        <div className={`p-6 text-sm text-slate-400 ${card}`}>Fields for this tab haven't been defined yet.</div>
+      ) : (
+        tab.cards.map((c) => (
+          <ConfigCard key={c.title} title={c.title} icon={c.icon} fieldIds={c.fieldIds} othersFieldIds={c.othersFieldIds} layout={c.layout} columns={c.columns} rows={c.rows} values={values} onChange={onChange} readOnly={readOnly} clientId={client.id} yetToBuild={c.yetToBuild} comingSoon={c.comingSoon} firstTime={firstTime} diff={diff} diffKind={diffKind} />
+        ))
+      )}
+    </div>
+  )
+}
+
 function ClientConfigForm({ client, canEdit, initialTab }) {
-  const [saved, setSaved] = useState(() => getClientConfigValues(client.id))
-  const [values, setValues] = useState(saved)
+  const { user } = useAuth()
+  // A client still in approvals keeps its configuration on its own record (the
+  // executive reviewed it at submit time); an active client's live values only
+  // change when Sales Admin approves a "Configuration Changed" request.
+  const isPending = client.status === 'pending'
+  const [saved, setSaved] = useState(() => (isPending ? { ...defaultClientConfigValues(), ...(client.configValues ?? {}) } : getClientConfigValues(client.id)))
+  const [req, setReq] = useState(() => (isPending ? null : pendingConfigChange(client.id)))
+  const [decision, setDecision] = useState(() => (isPending || pendingConfigChange(client.id) ? null : lastConfigDecision(client.id)))
+  const [values, setValues] = useState(() => (req ? req.to : saved))
+  const locked = Boolean(req)
   const [activeTab, setActiveTab] = useState(CLIENT_CONFIG_TABS.some((t) => t.id === initialTab) ? initialTab : CLIENT_CONFIG_TABS[0].id)
 
   function handleChange(fieldId, value) {
@@ -599,15 +645,28 @@ function ClientConfigForm({ client, canEdit, initialTab }) {
   }
 
   function handleSave() {
-    saveClientConfigValues(client.id, values)
-    setSaved(values)
+    if (isPending) {
+      const row = PENDING_CLIENTS_SEED.find((c) => c.id === client.id)
+      if (row) row.configValues = values
+      setSaved(values)
+      return
+    }
+    const row = submitConfigChange(client, values, user?.name)
+    setReq(row)
+    setDecision(null)
   }
 
   function handleRevert() {
     setValues(saved)
   }
 
-  const isDirty = JSON.stringify(values) !== JSON.stringify(saved)
+  function handleWithdraw() {
+    withdrawConfigChange(req.id)
+    setReq(null)
+    setValues(saved)
+  }
+
+  const isDirty = !locked && JSON.stringify(values) !== JSON.stringify(saved)
   // An assigned series with a bad range can't be saved.
   const seriesInvalid = values['docket-series'] === DOCKET_SERIES_ASSIGNED && validateRanges(client.id, values['docket-series-ranges'] ?? [], clientName).some(Boolean)
   const currentTab = CLIENT_CONFIG_TABS.find((t) => t.id === activeTab) ?? CLIENT_CONFIG_TABS[0]
@@ -620,22 +679,29 @@ function ClientConfigForm({ client, canEdit, initialTab }) {
           <div className="flex items-center gap-3">
             <Avatar name={client.name} />
             <div>
-              <div className="text-base font-semibold text-slate-900">{client.name}</div>
+              <div className="flex items-center gap-2">
+                <span className="text-base font-semibold text-slate-900">{client.name}</span>
+                {locked && <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${CONFIG_CHANGE_BADGE[CONFIG_CHANGE_STATUS.PENDING]}`}>{CONFIG_CHANGE_LABEL[CONFIG_CHANGE_STATUS.PENDING]}</span>}
+              </div>
               <div className="text-[11px] tabular-nums text-slate-400">{clientCodeFor(client.id, (id) => groupById(id)?.name)}</div>
             </div>
           </div>
-          {canEdit ? (
+          {canEdit && locked ? (
+            <button type="button" onClick={handleWithdraw} className="text-sm font-medium text-slate-500 hover:text-slate-800">
+              Withdraw request
+            </button>
+          ) : canEdit ? (
             <div className="flex items-center gap-3">
               {isDirty && <span className="text-xs font-medium text-amber-600">Unsaved changes</span>}
               <button type="button" onClick={handleRevert} disabled={!isDirty} className="text-sm font-medium text-slate-500 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40">
                 Revert
               </button>
               <button type="button" onClick={handleSave} disabled={!isDirty || seriesInvalid} title={seriesInvalid ? 'Fix the docket series ranges first' : undefined} className={`${btnPrimary} !py-2 disabled:cursor-not-allowed disabled:opacity-40`}>
-                Save
+                {isPending ? 'Save' : 'Submit for approval'}
               </button>
             </div>
           ) : (
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">View only — Sales Admin edits this</span>
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">View only</span>
           )}
         </div>
         <div className="flex gap-6 overflow-x-auto border-t border-slate-100 px-5">
@@ -654,22 +720,33 @@ function ClientConfigForm({ client, canEdit, initialTab }) {
         </div>
       </div>
 
-      <div className="space-y-4">
-        {currentTab.id === 'consignor-consignee' ? (
-          <ConsignorConsigneeTab client={client} canEdit={canEdit} />
-        ) : currentTab.id === 'pricing-settings' ? (
-          <>
-            <RateCardsByMode client={client} />
-            <PricingSettingsPreview />
-          </>
-        ) : currentTab.cards.length === 0 ? (
-          <div className={`p-6 text-sm text-slate-400 ${card}`}>Fields for this tab haven't been defined yet.</div>
-        ) : (
-          currentTab.cards.map((c) => (
-            <ConfigCard key={c.title} title={c.title} icon={c.icon} fieldIds={c.fieldIds} othersFieldIds={c.othersFieldIds} layout={c.layout} columns={c.columns} rows={c.rows} values={values} onChange={handleChange} readOnly={!canEdit} clientId={client.id} yetToBuild={c.yetToBuild} comingSoon={c.comingSoon} />
-          ))
-        )}
-      </div>
+      {locked && (
+        <div className="flex gap-3 rounded-2xl bg-violet-50 p-4 ring-1 ring-violet-100">
+          <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-violet-600" />
+          <div className="text-sm text-violet-900">
+            <span className="font-semibold">Configuration change requested — awaiting Sales Admin approval.</span> The live configuration stays as it is until then. Settings you changed:
+            <div className="mt-2 flex flex-wrap gap-2">
+              {req.changes.map((d) => (
+                <span key={d.id} className="rounded-full bg-white px-2.5 py-1 text-xs text-slate-700 ring-1 ring-violet-100">
+                  {d.label}: <span className="text-slate-400 line-through">{d.from}</span> → <span className="font-semibold text-slate-900">{d.to}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      {!locked && decision?.status === CONFIG_CHANGE_STATUS.REJECTED && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-rose-50 p-4 ring-1 ring-rose-100">
+          <div className="text-sm text-rose-800">
+            <span className="font-semibold">Sales Admin sent your last change back:</span> {decision.comment}
+          </div>
+          <button type="button" onClick={() => { setValues(decision.to); setDecision(null) }} className="text-sm font-medium text-rose-700 hover:underline">
+            Reopen my changes
+          </button>
+        </div>
+      )}
+
+      <ConfigTabBody tab={currentTab} client={client} values={values} onChange={handleChange} readOnly={!canEdit || locked} canEdit={canEdit} />
     </div>
   )
 }
@@ -706,8 +783,8 @@ export default function ClientConfiguration() {
     if (c.status === 'active') return { at: new Date(c.onboardedAt ?? 0).getTime(), label: c.onboardedOn }
     return { at: Date.now() - hoursAgo(c.submittedAt) * 36e5, label: c.submittedAt }
   }
-  const statusKey = (c) => (c.status === 'active' ? 'active' : c.approvalStage)
-  const statusOptions = [{ value: 'active', label: 'Active' }, ...Object.entries(APPROVAL_STAGE_LABEL).map(([value, label]) => ({ value, label }))]
+  const statusKey = (c) => (c.status === 'active' ? (pendingConfigChange(c.id) ? 'config_changed' : 'active') : c.approvalStage)
+  const statusOptions = [{ value: 'active', label: 'Active' }, { value: 'config_changed', label: 'Configuration Change Requested' }, ...Object.entries(APPROVAL_STAGE_LABEL).map(([value, label]) => ({ value, label }))]
   const filtered = roster.filter((c) => (c.name.toLowerCase().includes(q) || c.city.toLowerCase().includes(q)) && (statusFilter.length === 0 || statusFilter.includes(statusKey(c))))
   const sorted = [...filtered].sort((a, b) => {
     if (sortMode === 'az' || sortMode === 'alpha') return a.name.localeCompare(b.name)
@@ -817,7 +894,9 @@ export default function ClientConfiguration() {
                       </div>
                     </td>
                     <td className={tdCls}>
-                      {c.status === 'active' ? (
+                      {c.status === 'active' && pendingConfigChange(c.id) ? (
+                        <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${CONFIG_CHANGE_BADGE[CONFIG_CHANGE_STATUS.PENDING]}`}>{CONFIG_CHANGE_LABEL[CONFIG_CHANGE_STATUS.PENDING]}</span>
+                      ) : c.status === 'active' ? (
                         <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700">Active</span>
                       ) : (
                         <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${APPROVAL_STAGE_BADGE[c.approvalStage]}`}>

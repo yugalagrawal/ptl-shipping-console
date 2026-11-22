@@ -100,6 +100,8 @@ import InfoTip from '../../components/InfoTip.jsx'
 import { joinName, namePartOk } from '../../utils/personName.js'
 import { GROUP_SUGGESTIONS, LEGAL_ENTITY_SUGGESTIONS, groupById } from '../../data/groups.js'
 import { ACTIVE_CLIENTS_SEED, PENDING_CLIENTS_SEED, submitClientForApproval } from '../../data/clients.js'
+import { ConfigTabBody } from './ClientConfiguration.jsx'
+import { CLIENT_CONFIG_TABS, defaultClientConfigValues } from '../../data/clientConfigFields.js'
 import { ACTIVATION_STATUS, ACTIVATIONS_SEED, createActivation, updateActivationStatus, removeActivation } from '../../data/activations.js'
 import { CITIES, CITY_BRANCHES } from '../../data/permissions.js'
 import { useAuth } from '../../context/AuthContext.jsx'
@@ -729,6 +731,13 @@ export default function NewClient() {
   const [showClientCreatedDialog, setShowClientCreatedDialog] = useState(false)
   const [showSubmittedDialog, setShowSubmittedDialog] = useState(false)
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
+  // Client Configuration reviewed in the popup when KYC is submitted (defaults pre-selected).
+  const [configValues, setConfigValues] = useState(defaultClientConfigValues)
+  const [showConfigReview, setShowConfigReview] = useState(false)
+  const [cfgTab, setCfgTab] = useState(CLIENT_CONFIG_TABS[0].id)
+  // Tabs the executive has opened in the review popup — Confirm unlocks only after every one is seen.
+  const [seenTabs, setSeenTabs] = useState(() => new Set([CLIENT_CONFIG_TABS[0].id]))
+  const [draftId] = useState(() => `act-${Date.now()}`)
   // Set once Billing Info is confirmed and the activation record exists (or
   // read from the URL when resuming one) — lets later steps update that same
   // record's status in place.
@@ -1255,7 +1264,7 @@ export default function NewClient() {
       // from "Client activation in progress" to Client Approvals for pricing
       // sign-off, same lifecycle stage every other pending client sits in.
       submitClientForApproval({
-        id: activationId || `act-${Date.now()}`,
+        id: activationId || draftId,
         name: tradeName || legalName,
         groupId,
         gstin: identifications[0]?.idNumber || '',
@@ -1267,6 +1276,7 @@ export default function NewClient() {
         kycDocsCount: allDocuments.filter((doc) => doc.file).length,
         kycDocsTotal: allDocuments.length,
         details,
+        configValues,
         // What was actually chosen on the Pricing step — additive alongside
         // the tier-derived `matrix`/`charges` seedClientPricing already
         // attaches, so Client Pricing > Client Mapping has the real picture
@@ -2268,10 +2278,10 @@ export default function NewClient() {
         <button
           type="button"
           disabled={!stepValid}
-          onClick={isLastStep ? () => setShowSubmitConfirm(true) : handleNext}
+          onClick={isLastStep ? () => { setCfgTab(CLIENT_CONFIG_TABS[0].id); setSeenTabs(new Set([CLIENT_CONFIG_TABS[0].id])); setShowConfigReview(true) } : handleNext}
           className={`${btnPrimary} disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:hover:bg-slate-200`}
         >
-          {step === 3 ? 'Confirm & Create Client' : isLastStep ? 'Submit for activation' : 'Next'}
+          {step === 3 ? 'Confirm & Create Client' : isLastStep ? 'Submit for approval' : 'Next'}
         </button>
       </div>
 
@@ -2671,6 +2681,72 @@ export default function NewClient() {
             >
               Continue to Pricing
             </button>
+          </div>
+        </div>
+      )}
+
+      {showConfigReview && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-soft">
+            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">Review client configuration</h3>
+              </div>
+              <button type="button" onClick={() => setShowConfigReview(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Close">
+                <Icon name="close" className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex shrink-0 gap-6 overflow-x-auto border-b border-slate-100 px-6">
+              {CLIENT_CONFIG_TABS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => { setCfgTab(t.id); setSeenTabs((x) => new Set(x).add(t.id)) }}
+                  className={`-mb-px flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 py-2.5 text-sm font-medium transition-colors ${t.id === cfgTab ? 'border-brand-orange text-slate-900' : 'border-transparent text-slate-400 hover:text-slate-600'}`}
+                >
+                  {t.label}
+                  {seenTabs.has(t.id) && <Icon name="approve" className="h-3.5 w-3.5 text-emerald-500" />}
+                </button>
+              ))}
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/60 p-6">
+              <ConfigTabBody
+                tab={CLIENT_CONFIG_TABS.find((t) => t.id === cfgTab) ?? CLIENT_CONFIG_TABS[0]}
+                client={{
+                  id: activationId || draftId,
+                  name: (tradeName || legalName).trim() || 'New client',
+                  status: 'draft',
+                  pricingProfile: {
+                    pricings: savedPricings.map((p) => ({ name: pricingTitle(p), isDefault: !!p.isDefault, modes: p.modes ?? [], intraRate: p.intraRate ?? null, intraByRegion: p.intraByRegion ?? {}, source: p.source, cardCode: p.cardCode ?? p.code ?? '', discount: p.discount ?? 0 })),
+                  },
+                }}
+                values={configValues}
+                onChange={(id, v) => setConfigValues((x) => ({ ...x, [id]: v }))}
+                readOnly={false}
+                canEdit
+                firstTime
+              />
+            </div>
+            <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-100 px-6 py-4">
+              <button type="button" onClick={() => setShowConfigReview(false)} className={btnSecondary}>
+                Back to KYC
+              </button>
+              <div className="flex items-center gap-4">
+                {seenTabs.size < CLIENT_CONFIG_TABS.length && (
+                  <span className="text-xs text-slate-400">
+                    Open every tab to continue · {seenTabs.size} of {CLIENT_CONFIG_TABS.length} seen
+                  </span>
+                )}
+                <button
+                  type="button"
+                  disabled={seenTabs.size < CLIENT_CONFIG_TABS.length}
+                  onClick={() => { setShowConfigReview(false); handleNext() }}
+                  className={`${btnPrimary} disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:hover:bg-slate-200`}
+                >
+                  Confirm &amp; submit for approval
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

@@ -7,9 +7,9 @@ import { clientCodeFor } from '../data/clients.js'
 // otherwise (Client Approvals) it keeps the original flat headings.
 const SectionedCtx = createContext(false)
 // Inside the Commercials card sections render as sub-headed blocks, not separate cards.
-const NestedCtx = createContext(false)
+export const NestedCtx = createContext(false)
 
-function Section({ title, children, compact }) {
+export function Section({ title, children, compact }) {
   const sectioned = useContext(SectionedCtx)
   const nested = useContext(NestedCtx)
   const [open, setOpen] = useState(true)
@@ -40,14 +40,14 @@ function Section({ title, children, compact }) {
   )
 }
 
-function fmtDate(iso) {
+export function fmtDate(iso) {
   if (!iso) return ''
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
   return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-function DetailField({ label, value }) {
+export function DetailField({ label, value }) {
   return (
     <div>
       <div className="text-xs font-medium text-slate-400">{label}</div>
@@ -56,7 +56,7 @@ function DetailField({ label, value }) {
   )
 }
 
-function ReviewSection({ title, children, compact, cols = 'lg:grid-cols-3' }) {
+export function ReviewSection({ title, children, compact, cols = 'lg:grid-cols-3' }) {
   return (
     <Section title={title} compact={compact}>
       <div className={`grid gap-x-6 ${compact ? 'gap-y-3' : 'gap-y-4'} sm:grid-cols-2 ${cols}`}>{children}</div>
@@ -67,7 +67,7 @@ function ReviewSection({ title, children, compact, cols = 'lg:grid-cols-3' }) {
 // Documents were captured as raw File objects in the wizard (never uploaded
 // anywhere real) — object-URL preview is the only "open it" a prototype can
 // offer without a backend to fetch from.
-function DocumentLink({ label, file }) {
+export function DocumentLink({ label, file }) {
   if (!file) {
     return (
       <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
@@ -89,24 +89,8 @@ function DocumentLink({ label, file }) {
   )
 }
 
-// Read-only rendering of everything a client captured during onboarding
-// (Company/Contact/Billing/Identification/KYC) — shared by Client Approvals'
-// Sales Admin review panel and the full My Clients detail page, since both
-// need to show the exact same wizard snapshot (`client.details`). Clients
-// seeded directly (never submitted through the wizard) have no `details`,
-// so this falls back to a plain note instead of rendering empty sections.
-export default function ClientOnboardingSummary({ client, sectioned = false, children }) {
-  const d = client.details
-
-  if (!d) {
-    return (
-      <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
-        No submitted details captured for this record — it was seeded directly, before this review flow existed.
-      </p>
-    )
-  }
-
-  const billingBlocks = (
+export function BillingBlocks({ d, sectioned }) {
+  return (
     <>
       <ReviewSection title="Billing info">
         {!sectioned && (
@@ -172,6 +156,26 @@ export default function ClientOnboardingSummary({ client, sectioned = false, chi
       )}
     </>
   )
+}
+
+// Read-only rendering of everything a client captured during onboarding
+// (Company/Contact/Billing/Identification/KYC) — shared by Client Approvals'
+// Sales Admin review panel and the full My Clients detail page, since both
+// need to show the exact same wizard snapshot (`client.details`). Clients
+// seeded directly (never submitted through the wizard) have no `details`,
+// so this falls back to a plain note instead of rendering empty sections.
+export default function ClientOnboardingSummary({ client, sectioned = false, children }) {
+  const d = client.details
+
+  if (!d) {
+    return (
+      <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
+        No submitted details captured for this record — it was seeded directly, before this review flow existed.
+      </p>
+    )
+  }
+
+  const billingBlocks = <BillingBlocks d={d} sectioned={sectioned} />
 
   return (
     <SectionedCtx.Provider value={sectioned}>

@@ -1,3 +1,4 @@
+import { saveClientConfigValues } from './clientConfigFields.js'
 import { computeMatrixAtDiscount, matrixArrayToObject, cloneStandardCharges } from './pricing.js'
 import { reopenActivationForCorrection } from './activations.js'
 
@@ -213,6 +214,8 @@ function seedPendingClient({
   // Legacy/seed rows below don't pass this, so it defaults to null — Client
   // Pricing > Client Mapping falls back to "Standard" for those.
   pricingProfile = null,
+  // Client Configuration the executive reviewed at submit time — goes live when the client is activated.
+  configValues = null,
 }) {
   return {
     id,
@@ -232,6 +235,7 @@ function seedPendingClient({
     details,
     paymentType,
     pricingProfile,
+    configValues,
     ...seedClientPricing({ tier }),
   }
 }
@@ -252,6 +256,8 @@ export const PENDING_CLIENTS_SEED = [
     tier: 'Silver',
     submittedBy: 'Priya Sharma',
     submittedAt: '3 days ago',
+    // Example: configuration reviewed at submit time, two settings moved off the default.
+    configValues: { 'pricing-on-docket': 'No', 'docket-pod-type': 'Hardcopy' },
   }),
   seedPendingClient({
     id: 'zepto',
@@ -278,6 +284,8 @@ export const PENDING_CLIENTS_SEED = [
     // (Company/Billing/Identification/KYC weren't captured for this legacy
     // row, same as the rest of its seed data).
     details: { contact: { pocEmail: 'ops.lead@zeptonow.com', opsEmail: 'ops@zeptonow.com', financeEmail: 'finance@zeptonow.com' } },
+    // Example: configuration travels with the client to Finance Admin's stage too.
+    configValues: { 'docket-payment-term': 'Paid', 'docket-risk-cover': "Owner's Risk", 'docket-gst-payable-by': 'Consignee' },
   }),
   // Legacy row — no `details` snapshot, so Sales Admin's review panel falls
   // back to the "no submitted details captured" note instead of the full
@@ -476,7 +484,7 @@ export function fetchClientsPage(source, params) {
 // client leaves "Client activation in progress" (see removeActivation in
 // data/activations.js) and lands here awaiting pricing sign-off, same as any
 // other row in this list.
-export function submitClientForApproval({ id, name, groupId, gstin, city, state, tier, submittedBy, kycDocsCount, kycDocsTotal, additionalCharges, details, pricingProfile }) {
+export function submitClientForApproval({ id, name, groupId, gstin, city, state, tier, submittedBy, kycDocsCount, kycDocsTotal, additionalCharges, details, pricingProfile, configValues }) {
   const client = seedPendingClient({
     id,
     name,
@@ -492,6 +500,7 @@ export function submitClientForApproval({ id, name, groupId, gstin, city, state,
     additionalCharges,
     details,
     pricingProfile,
+    configValues,
   })
   // A resubmission after "Request Correction" reuses the same id as the
   // activation row it came from — replace rather than duplicate if it's
@@ -549,6 +558,8 @@ export function requestCorrection(clientId, comment) {
 export function activateClient(client) {
   const { submittedBy, submittedAt, approvalStage, ...rest } = client
   const activated = { ...rest, creditLimit: '₹—', onboardedOn: 'Just now', onboardedAt: new Date().toISOString() }
+  // Approved together with the client — the reviewed configuration goes live now.
+  if (client.configValues) saveClientConfigValues(client.id, client.configValues)
   ACTIVE_CLIENTS_SEED.unshift(activated)
   const idx = PENDING_CLIENTS_SEED.findIndex((c) => c.id === client.id)
   if (idx !== -1) PENDING_CLIENTS_SEED.splice(idx, 1)

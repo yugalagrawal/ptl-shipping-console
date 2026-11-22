@@ -84,7 +84,7 @@ function formatChargeForEmail(charge) {
 // (data/clients.js `details.contact`) — the intended recipients once a real
 // send exists. Deduplicated since the same address is sometimes reused
 // across roles.
-function recipientEmails(client) {
+export function recipientEmails(client) {
   const contact = client.details?.contact
   if (!contact) return []
   return [...new Set([contact.pocEmail, contact.opsEmail, contact.financeEmail].filter(Boolean))]
@@ -95,7 +95,7 @@ function recipientEmails(client) {
 // back on the client's own Pricing step during onboarding, held until this
 // approval clears rather than sent then. Recipients default to every
 // contact on file; unchecking one here excludes it from the actual send.
-function MailPreviewCard({ client, checkedEmails, onToggleEmail }) {
+export function MailPreviewCard({ client, checkedEmails, onToggleEmail }) {
   const recipients = recipientEmails(client)
   const subject = `Pricing - ${client.name}`
   return (

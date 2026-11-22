@@ -361,3 +361,21 @@ export function saveClientConfigValues(clientId, values) {
   CLIENT_CONFIG_STORE[clientId] = { ...values }
   CLIENT_CONFIG_UPDATED[clientId] = Date.now()
 }
+
+// ── Comparing configurations (approvals) ─────────────────────────────────────
+const CONFIG_LABELS = { ...Object.fromEntries(CLIENT_CONFIG_FIELDS.map((f) => [f.id, f.label])), 'docket-series-ranges': 'Docket series ranges' }
+const showVal = (id, v) => (id === 'docket-series-ranges' ? ((v ?? []).length ? (v ?? []).map((r) => `${r.from}–${r.to}`).join(', ') : 'None') : v == null || v === '' ? '—' : String(v))
+const sameVal = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+
+// Fields whose value differs between two configurations: [{ id, label, from, to }].
+export function configDiff(from, to) {
+  const ids = Object.keys({ ...from, ...to })
+  return ids
+    .filter((id) => CONFIG_LABELS[id] && !sameVal(from?.[id], to?.[id]))
+    .map((id) => ({ id, label: CONFIG_LABELS[id], from: showVal(id, from?.[id]), to: showVal(id, to?.[id]) }))
+}
+
+// Settings a new client has moved off the default — what an approver should look at.
+export function configOverrides(values) {
+  return configDiff(defaultClientConfigValues(), { ...defaultClientConfigValues(), ...(values ?? {}) })
+}

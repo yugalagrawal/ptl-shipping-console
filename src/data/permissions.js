@@ -291,11 +291,11 @@ export const ROLE_DEFAULTS = {
   // Sales — Client Module only (every level on each task), plus My Profile
   // which every login gets. Executive: everything except Client Approvals;
   // Admin: everything except Client Onboarding.
-  'Sales Executive': moduleIds('Client Module', ['client-approvals-onboarding', 'client-approvals-pricing']),
+  'Sales Executive': moduleIds('Client Module', ['client-approvals-onboarding', 'client-approvals-pricing']).filter((id) => id !== 'client-configuration.approve'),
   'Sales Admin': moduleIds('Client Module', ['client-onboarding']),
   // Finance — Client Module access (every level on every task), plus My Profile
   // which every login gets.
-  'Finance Admin': moduleIds('Client Module'),
+  'Finance Admin': moduleIds('Client Module').filter((id) => id !== 'client-configuration.approve'),
   // Tech Admin — User Module only (Access Management + User Management), no
   // auto access anywhere else; anything more is added per user.
   'Tech Admin': USER_MODULE_IDS,
