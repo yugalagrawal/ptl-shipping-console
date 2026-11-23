@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import BackButton from '../../components/BackButton.jsx'
 import Icon from '../../components/Icon.jsx'
 import ClientPricingPanel, { MailPreviewCard, recipientEmails } from '../../components/ClientPricingPanel.jsx'
+import { PRICING_CHANGES, PRICING_CHANGE_STAGE, PRICING_CHANGE_LABEL, PRICING_CHANGE_BADGE, approvePricingAtSales, approvePricingAtFinance, rejectPricingChange } from '../../data/pricingChanges.js'
+import { ModeTags } from '../../components/ModeSelect.jsx'
 import ClientReviewSections from '../../components/ClientReviewSections.jsx'
+import { RATE_CARDS } from '../../data/standardRateCards.js'
 import { PAGE_SIZE, hoursAgo, sortRows, ClientTile, SearchBox, SortMenu, Pager, Empty } from '../../components/clientList.jsx'
 import {
   PENDING_CLIENTS_SEED,
@@ -358,6 +361,92 @@ function ConfigChangeRow({ c, canApprove, userName, open, onToggle, onDecided })
   )
 }
 
+// A new pricing for an active client — Sales Admin approves first, then Finance Admin;
+// it joins the client only after the second approval.
+const SOURCE_LABEL = { 'rate-card': 'Standard rate card', 'standard-regions': 'Standard regions', template: 'Saved template', scratch: 'From scratch' }
+function PricingChangeRow({ c, canSales, canFinance, open, onToggle, onDecided }) {
+  const [correcting, setCorrecting] = useState(false)
+  const [comment, setComment] = useState('')
+  const p = c.pricing
+  const stageSales = c.stage === PRICING_CHANGE_STAGE.SALES
+  const stageFinance = c.stage === PRICING_CHANGE_STAGE.FINANCE
+  const canAct = (stageSales && canSales) || (stageFinance && canFinance)
+  const open_ = stageSales || stageFinance
+  const f = (l, v) => v ? <div><div className="text-[11px] text-slate-400">{l}</div><div className="text-[13px] font-medium text-slate-800">{v}</div></div> : null
+  return (
+    <div className={open ? 'bg-slate-50/40' : ''}>
+      <button type="button" onClick={() => { onToggle(); setCorrecting(false); setComment('') }} className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-slate-50/70">
+        <ClientTile name={c.clientName} />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-medium text-slate-900">{c.clientName}</div>
+          <div className="mt-0.5 text-xs text-slate-400">New pricing “{p.name}” · {p.modes.join(', ')} · by {c.raisedBy} · {c.raisedAt}</div>
+        </div>
+        <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${PRICING_CHANGE_BADGE[c.stage]}`}>{PRICING_CHANGE_LABEL[c.stage]}</span>
+        <Icon name="chevron" className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : '-rotate-90'}`} />
+      </button>
+      {open && (
+        <div className="space-y-4 border-t border-slate-100 p-5">
+          <div className="rounded-2xl bg-white p-5 shadow-soft ring-1 ring-slate-200/70">
+            <div className="grid grid-cols-2 gap-x-5 gap-y-3 lg:grid-cols-4">
+              {f('Pricing name', p.name)}
+              <div><div className="text-[11px] text-slate-400">Modes</div><ModeTags modes={p.modes} /></div>
+              {f('Source', SOURCE_LABEL[p.source] ?? p.source)}
+              {f('Rate card', p.cardCode ? `${RATE_CARDS.find((x) => x.code === p.cardCode)?.name ?? p.cardCode} (${p.cardCode})` : '')}
+              {f('Discount', p.discount ? `${p.discount}%` : '')}
+              {f('Intra-city', p.intraRate != null ? `₹${p.intraRate}/kg${Object.keys(p.intraByRegion ?? {}).length ? ` · ${Object.keys(p.intraByRegion).length} regions differ` : ''}` : 'Uses the grid')}
+              {f('Regions', `${p.regionNames.length}`)}
+            </div>
+            <div className="mt-4 max-h-64 overflow-auto rounded-xl ring-1 ring-slate-200">
+              <table className="w-full border-collapse text-xs">
+                <thead>
+                  <tr className="sticky top-0 bg-slate-50">
+                    <th className="px-3 py-2 text-left text-[10px] font-medium uppercase tracking-wide text-slate-400">From ↓ To →</th>
+                    {p.regionNames.map((n) => <th key={n} className="whitespace-nowrap px-2 py-2 text-center text-[10px] font-semibold text-slate-500">{n}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {p.regionNames.map((o, i) => (
+                    <tr key={o} className="border-t border-slate-100">
+                      <th className="whitespace-nowrap bg-slate-50 px-3 py-1.5 text-left font-semibold text-slate-700">{o}</th>
+                      {p.regionNames.map((d, j) => <td key={d} className="px-2 py-1.5 text-center tabular-nums text-slate-700">{p.grid[i]?.[j] ?? '—'}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          {c.stage === PRICING_CHANGE_STAGE.REJECTED && c.comment && (
+            <div className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 ring-1 ring-rose-100"><span className="font-semibold">Reviewer:</span> {c.comment}</div>
+          )}
+          {open_ && canAct ? (
+            correcting ? (
+              <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/50 p-4">
+                <label className="block text-xs font-medium text-slate-500">What needs to change?</label>
+                <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} placeholder="e.g. Discount is above what we agreed — please re-check." className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:outline focus:outline-2 focus:outline-brand-orange/40" />
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={() => { setCorrecting(false); setComment('') }} className="rounded-lg px-3 py-2 text-xs font-medium text-slate-500 hover:bg-white">Cancel</button>
+                  <button type="button" disabled={!comment.trim()} onClick={() => { rejectPricingChange(c.id, comment.trim()); onDecided() }} className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-rose-700 disabled:opacity-40">
+                    Send back to Sales Executive
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => { stageSales ? approvePricingAtSales(c.id) : approvePricingAtFinance(c.id); onDecided() }} className="rounded-xl bg-brand-orange px-4 py-2.5 text-sm font-medium text-white shadow-soft transition-colors hover:bg-brand-orange-dark">
+                  {stageSales ? 'Approve & send to Finance' : 'Approve & add pricing'}
+                </button>
+                <button type="button" onClick={() => setCorrecting(true)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50">Request correction</button>
+              </div>
+            )
+          ) : open_ ? (
+            <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">Awaiting {stageSales ? 'Sales Admin' : 'Finance Admin'} review — the pricing joins the client only after both approve.</p>
+          ) : null}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function ClientApprovals() {
   const { hasFunction, user } = useAuth()
   const canApproveConfig = hasFunction('client-configuration.approve')
@@ -402,17 +491,21 @@ export default function ClientApprovals() {
   const cfgDecided = CONFIG_CHANGES.filter((c) => c.status === CONFIG_CHANGE_STATUS.APPROVED || c.status === CONFIG_CHANGE_STATUS.REJECTED)
   const myConfig = canApproveConfig ? cfgPending : []
   const otherConfig = canApproveConfig ? cfgDecided : [...cfgPending, ...cfgDecided]
+  const pcMine = PRICING_CHANGES.filter((c) => (c.stage === PRICING_CHANGE_STAGE.SALES && canApproveSales) || (c.stage === PRICING_CHANGE_STAGE.FINANCE && canApproveFinance))
+  const pcOther = PRICING_CHANGES.filter((c) => c.stage !== PRICING_CHANGE_STAGE.WITHDRAWN && !pcMine.includes(c))
   const rows = tab === 'mine' ? myRows : otherRows
   const filteredPending = rows.filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()))
   const filteredCorrections =
     tab === 'status' ? myOpenCorrections.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase())) : []
   const cfgShown = (tab === 'mine' ? myConfig : otherConfig).filter((c) => c.clientName.toLowerCase().includes(query.trim().toLowerCase()))
-  const statusCount = otherRows.length + myOpenCorrections.length + otherConfig.length
-  const totalRowCount = (tab === 'mine' ? rows.length + myConfig.length : rows.length + myOpenCorrections.length + otherConfig.length)
+  const pcShown = (tab === 'mine' ? pcMine : pcOther).filter((c) => c.clientName.toLowerCase().includes(query.trim().toLowerCase()))
+  const statusCount = otherRows.length + myOpenCorrections.length + otherConfig.length + pcOther.length
+  const totalRowCount = (tab === 'mine' ? rows.length + myConfig.length + pcMine.length : rows.length + myOpenCorrections.length + otherConfig.length + pcOther.length)
   const pendingItems = filteredPending.map((c) => ({ kind: 'pending', key: c.id, name: c.name, age: hoursAgo(c.submittedAt), client: c }))
   const correctionItems = filteredCorrections.map((a) => ({ kind: 'correction', key: a.id, name: a.name, age: hoursAgo(a.createdAt), a }))
   const configItems = cfgShown.map((c) => ({ kind: 'config', key: c.id, name: c.clientName, age: hoursAgo(c.raisedAt), c }))
-  const items = sortRows([...correctionItems, ...pendingItems, ...configItems], sortMode, (i) => i.age)
+  const pricingItems = pcShown.map((c) => ({ kind: 'pricing', key: c.id, name: c.clientName, age: hoursAgo(c.raisedAt), c }))
+  const items = sortRows([...correctionItems, ...pendingItems, ...configItems, ...pricingItems], sortMode, (i) => i.age)
   const pageItems = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   function approveOnboardingDetails(client) {
@@ -451,7 +544,7 @@ export default function ClientApprovals() {
       <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex w-fit gap-1 rounded-xl bg-slate-100 p-1">
         <button type="button" onClick={() => { setTab('mine'); setExpandedId(null) }} className={tabBtn(tab === 'mine')}>
-          Your Pending Approvals <span className="ml-1 text-slate-400">{myRows.length + myConfig.length}</span>
+          Your Pending Approvals <span className="ml-1 text-slate-400">{myRows.length + myConfig.length + pcMine.length}</span>
         </button>
         <button type="button" onClick={() => { setTab('status'); setExpandedId(null) }} className={tabBtn(tab === 'status')}>
           Approval Status <span className="ml-1 text-slate-400">{statusCount}</span>
@@ -525,6 +618,12 @@ export default function ClientApprovals() {
                         <Icon name="chevron" className="h-4 w-4 shrink-0 -rotate-90 text-transparent" />
                       </div>
                     </div>
+                  )
+                }
+                if (item.kind === 'pricing') {
+                  const pid = `pc-${item.c.id}`
+                  return (
+                    <PricingChangeRow key={pid} c={item.c} canSales={canApproveSales} canFinance={canApproveFinance} open={expandedId === pid} onToggle={() => setExpandedId(expandedId === pid ? null : pid)} onDecided={() => { setExpandedId(null); bump((n) => n + 1) }} />
                   )
                 }
                 if (item.kind === 'config') {

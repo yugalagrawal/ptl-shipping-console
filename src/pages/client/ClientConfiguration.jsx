@@ -20,6 +20,8 @@ import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import PartyFormModal from '../../components/PartyFormModal.jsx'
 import { guessSiteType } from '../../data/parties.js'
 import { useAuth } from '../../context/AuthContext.jsx'
+import AddPricingFlow from '../../components/AddPricingFlow.jsx'
+import { submitPricingChange, pendingPricingChange, lastPricingDecision, withdrawPricingChange, PRICING_CHANGE_LABEL, PRICING_CHANGE_BADGE } from '../../data/pricingChanges.js'
 import { submitConfigChange, pendingConfigChange, lastConfigDecision, withdrawConfigChange, CONFIG_CHANGE_STATUS, CONFIG_CHANGE_LABEL, CONFIG_CHANGE_BADGE } from '../../data/configChanges.js'
 
 // One field row — label on the left, its dropdown on the right. Only
@@ -527,18 +529,66 @@ function ConsignorConsigneeTab({ client, canEdit }) {
 }
 
 // Which rate cards / pricings this client has, per transport mode — view only.
-// Modes and rate cards are set during client onboarding.
-function RateCardsByMode({ client }) {
+// Modes and rate cards are set during client onboarding; a new pricing for an active
+// client is added here and goes through Sales Admin then Finance Admin approval.
+function RateCardsByMode({ client, canAdd }) {
+  const { user } = useAuth()
+  const [adding, setAdding] = useState(false)
+  const [dismissed, setDismissed] = useState(false)
+  const [, bump] = useState(0)
+  const pending = pendingPricingChange(client.id)
+  const rejected = !pending && !dismissed ? lastPricingDecision(client.id) : null
   const pricings = clientPricings(client, (code) => RATE_CARDS.find((c) => c.code === code)?.name ?? code)
   return (
     <section className={card}>
       <div className="flex items-baseline justify-between gap-3 border-b border-slate-100 px-5 py-2.5">
         <span className="text-sm font-semibold text-slate-900">Rate cards by mode</span>
-        <span className="text-xs text-slate-400">{pricings.length} {pricings.length === 1 ? 'pricing' : 'pricings'} on this client</span>
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-slate-400">{pricings.length} {pricings.length === 1 ? 'pricing' : 'pricings'} on this client</span>
+          {canAdd && (
+            <button
+              type="button"
+              disabled={Boolean(pending)}
+              onClick={() => setAdding(true)}
+              title={pending ? 'A new pricing is already awaiting approval' : undefined}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-orange px-3 py-1.5 text-xs font-semibold text-white shadow-soft transition-colors hover:bg-brand-orange-dark disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:hover:bg-slate-200"
+            >
+              <Icon name="plus" className="h-3.5 w-3.5" />
+              Add new pricing
+            </button>
+          )}
+        </div>
       </div>
+      {pending && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-violet-100 bg-violet-50/60 px-5 py-3 text-sm text-violet-900">
+          <div>
+            <span className={`mr-2 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${PRICING_CHANGE_BADGE[pending.stage]}`}>{PRICING_CHANGE_LABEL[pending.stage]}</span>
+            <span className="font-semibold">{pending.pricing.name}</span> · {pending.pricing.modes.join(', ')} — it joins this client only after approval.
+          </div>
+          {canAdd && (
+            <button type="button" onClick={() => { withdrawPricingChange(pending.id); bump((n) => n + 1) }} className="text-xs font-medium text-slate-500 hover:text-slate-800">
+              Withdraw request
+            </button>
+          )}
+        </div>
+      )}
+      {rejected && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rose-100 bg-rose-50 px-5 py-3 text-sm text-rose-800">
+          <div><span className="font-semibold">{rejected.pricing.name} was sent back:</span> {rejected.comment}</div>
+          <button type="button" onClick={() => setDismissed(true)} className="text-xs font-medium text-rose-700 hover:underline">Dismiss</button>
+        </div>
+      )}
+      <AddPricingFlow
+        open={adding}
+        onClose={() => setAdding(false)}
+        client={client}
+        existingNames={pricings.map((p) => p.pricingName || p.name)}
+        onSubmit={(pricing) => { submitPricingChange(client, pricing, user?.name); bump((n) => n + 1) }}
+      />
       <div className="grid gap-3 p-4 sm:grid-cols-2">
         {PRICING_MODES.map((m) => {
           const list = pricings.filter((p) => p.modes.includes(m))
+          const pendingHere = pending?.pricing.modes.includes(m)
           return (
             <div key={m} className={`rounded-xl p-3.5 ${list.length ? 'bg-white ring-1 ring-slate-200' : 'border border-dashed border-slate-300 bg-slate-50/60'}`}>
               <div className="flex items-center justify-between">
@@ -549,7 +599,13 @@ function RateCardsByMode({ client }) {
                 <span className="text-xs text-slate-400">{list.length ? `${list.length} rate ${list.length === 1 ? 'card' : 'cards'}` : 'None'}</span>
               </div>
               <div className="mt-3 flex min-h-[32px] flex-wrap items-center gap-2">
-                {list.length === 0 && <span className="text-xs text-slate-300">Not set up</span>}
+                {list.length === 0 && !pendingHere && <span className="text-xs text-slate-300">Not set up</span>}
+                {pendingHere && (
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-violet-300 bg-violet-50/60 px-2.5 py-1 text-xs text-violet-700">
+                    <span className="font-medium">{pending.pricing.name}</span>
+                    <span className="text-violet-400">pending approval</span>
+                  </span>
+                )}
                 {list.map((p) => {
                   const byRegion = Object.entries(p.intraByRegion ?? {})
                   return (
@@ -613,7 +669,7 @@ export function ConfigTabBody({ tab, client, values, onChange, readOnly, canEdit
         <ConsignorConsigneeTab client={client} canEdit={canEdit} />
       ) : tab.id === 'pricing-settings' ? (
         <>
-          <RateCardsByMode client={client} />
+          <RateCardsByMode client={client} canAdd={canEdit && client.status === 'active'} />
           <PricingSettingsPreview />
         </>
       ) : tab.cards.length === 0 ? (
