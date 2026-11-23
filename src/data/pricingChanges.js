@@ -57,7 +57,7 @@ export function approvePricingAtFinance(id) {
   if (!row || row.stage !== PRICING_CHANGE_STAGE.FINANCE) return null
   const client = ACTIVE_CLIENTS_SEED.find((c) => c.id === row.clientId)
   if (client) {
-    const { grid: _g, regionNames: _r, ...summary } = row.pricing
+    const summary = row.pricing
     const current = clientPricings(client).map(({ ...p }) => p)
     client.pricingProfile = { ...(client.pricingProfile ?? {}), pricings: [...current, { ...summary, isDefault: false }] }
   }

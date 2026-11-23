@@ -21,6 +21,7 @@ import PartyFormModal from '../../components/PartyFormModal.jsx'
 import { guessSiteType } from '../../data/parties.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import AddPricingFlow from '../../components/AddPricingFlow.jsx'
+import PricingPreviewModal from '../../components/PricingPreviewModal.jsx'
 import { submitPricingChange, pendingPricingChange, lastPricingDecision, withdrawPricingChange, PRICING_CHANGE_LABEL, PRICING_CHANGE_BADGE } from '../../data/pricingChanges.js'
 import { submitConfigChange, pendingConfigChange, lastConfigDecision, withdrawConfigChange, CONFIG_CHANGE_STATUS, CONFIG_CHANGE_LABEL, CONFIG_CHANGE_BADGE } from '../../data/configChanges.js'
 
@@ -535,6 +536,7 @@ function RateCardsByMode({ client, canAdd }) {
   const { user } = useAuth()
   const [adding, setAdding] = useState(false)
   const [dismissed, setDismissed] = useState(false)
+  const [preview, setPreview] = useState(null)
   const [, bump] = useState(0)
   const pending = pendingPricingChange(client.id)
   const rejected = !pending && !dismissed ? lastPricingDecision(client.id) : null
@@ -578,6 +580,7 @@ function RateCardsByMode({ client, canAdd }) {
           <button type="button" onClick={() => setDismissed(true)} className="text-xs font-medium text-rose-700 hover:underline">Dismiss</button>
         </div>
       )}
+      {preview && <PricingPreviewModal client={client} pricing={preview} onClose={() => setPreview(null)} status={preview === pending?.pricing ? <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700">Pending approval</span> : null} />}
       <AddPricingFlow
         open={adding}
         onClose={() => setAdding(false)}
@@ -601,22 +604,23 @@ function RateCardsByMode({ client, canAdd }) {
               <div className="mt-3 flex min-h-[32px] flex-wrap items-center gap-2">
                 {list.length === 0 && !pendingHere && <span className="text-xs text-slate-300">Not set up</span>}
                 {pendingHere && (
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-violet-300 bg-violet-50/60 px-2.5 py-1 text-xs text-violet-700">
+                  <button type="button" onClick={() => setPreview(pending.pricing)} title="Preview rate card" className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-violet-300 bg-violet-50/60 px-2.5 py-1 text-xs text-violet-700 transition-colors hover:bg-violet-100">
                     <span className="font-medium">{pending.pricing.name}</span>
                     <span className="text-violet-400">pending approval</span>
-                  </span>
+                  </button>
                 )}
                 {list.map((p) => {
                   const byRegion = Object.entries(p.intraByRegion ?? {})
                   return (
                     <div key={pricingKey(p)} className="max-w-full">
-                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-xs text-slate-700 ring-1 ring-slate-200">
+                      <button type="button" onClick={() => setPreview(p)} title="Preview rate card" className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-xs text-slate-700 ring-1 ring-slate-200 transition-colors hover:bg-orange-50 hover:ring-brand-orange/40">
                         <span className="font-medium">{p.pricingName || p.name}</span>
                         {p.cardCode && <span className="text-slate-400">{p.cardCode}</span>}
                         {p.discount ? <span className="text-slate-400">{p.discount}% off</span> : null}
                         {p.intraRate != null && <span className="text-slate-400">· Intra ₹{p.intraRate}/kg</span>}
                         {p.isDefault && <span className="rounded bg-orange-50 px-1 text-[10px] font-semibold uppercase text-brand-orange-dark">Default</span>}
-                      </span>
+                        <Icon name="chevron" className="h-3 w-3 -rotate-90 text-slate-300" />
+                      </button>
                       {byRegion.length > 0 && (
                         <div className="mt-1 text-[11px] text-slate-400">
                           Intra-city by region: {byRegion.map(([k, v]) => `${k} ₹${v}`).join(' · ')}
