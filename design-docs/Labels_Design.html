@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shipping labels</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Archivo+Narrow:wght@500;700&family=IBM+Plex+Mono:wght@500;600&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#0b0b0c; --paper:#fff; --bg:#f1efec; --muted:#6b6f78; --line:3px; }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:'Archivo',system-ui,sans-serif; background:var(--bg); color:var(--ink); padding:28px 20px 60px; }
+  h1 { font-size:22px; letter-spacing:-.01em; }
+  .sub { color:var(--muted); font-size:13px; margin-top:4px; }
+  .bar { display:flex; gap:18px; align-items:center; margin:18px 0 26px; font-size:13px; flex-wrap:wrap; }
+  .bar label { display:inline-flex; gap:6px; align-items:center; cursor:pointer; }
+  .wrap { display:flex; gap:48px; flex-wrap:wrap; align-items:flex-start; }
+  .col h2 { font-size:13px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); margin-bottom:10px; }
+  .size { font-weight:500; text-transform:none; letter-spacing:0; }
+
+  /* ---- label ---- */
+  .lbl { background:var(--paper); border:var(--line) solid var(--ink); font-family:'Archivo Narrow','Archivo',sans-serif; display:grid; position:relative; }
+  .lbl .k { font-family:'Archivo',sans-serif; font-weight:900; font-size:10px; letter-spacing:.12em; text-transform:uppercase; }
+  .cell { border:2px solid var(--ink); }
+  .cells { display:flex; gap:3px; }
+  .cells i { flex:1; border:2px solid var(--ink); height:100%; min-width:0; }
+  .gap { width:7px; flex:none; }
+  .ln { border-bottom:2px solid var(--ink); }
+  .hd { display:flex; align-items:center; justify-content:space-between; border-bottom:var(--line) solid var(--ink); padding:0 10px; }
+  .logo { display:flex; align-items:center; gap:7px; font-family:'Archivo',sans-serif; font-weight:700; font-size:17px; letter-spacing:-.01em; }
+  .tag { background:var(--ink); color:#fff; font-family:'Archivo',sans-serif; font-weight:900; font-size:15px; letter-spacing:.18em; padding:4px 11px; }
+  .date { font-family:'IBM Plex Mono',monospace; font-weight:600; font-size:14px; color:#9aa0a8; letter-spacing:.04em; }
+  .modes { display:flex; align-items:center; gap:10px; }
+  .modes span { display:inline-flex; align-items:center; gap:4px; font-family:'Archivo',sans-serif; font-weight:900; font-size:10px; letter-spacing:.06em; }
+  .modes b { width:14px; height:14px; border:2px solid var(--ink); display:inline-block; }
+  .to { background:var(--ink); color:#fff; }
+  .to .cells i { border-color:#fff; }
+  .to .k { color:#fff; }
+  .sn { font-family:'IBM Plex Mono',monospace; font-weight:600; letter-spacing:.14em; text-align:center; font-size:13px; }
+  .hw { font-family:'Caveat',cursive; font-weight:600; font-size:24px; line-height:1; display:none; }
+  body.filled .hw { display:flex; }
+  .cells i .hw { justify-content:center; align-items:center; height:100%; font-size:26px; color:#1d3fa8; }
+  .to .cells i .hw { color:#bcd0ff; }
+  .hw.b { color:#1d3fa8; }
+  svg.bc { width:100%; height:100%; display:block; }
+
+  .box.keep { grid-template-rows:56px 112px 128px 52px 1fr; }
+  .dcells { display:flex; align-items:center; gap:5px; }
+  .dcells .cells { width:88px; height:46px; }
+  .pouch .dcells .cells { width:68px; height:46px; }
+  .dcells { gap:8px !important; }
+  .dcells .sl { font-weight:900; font-size:20px; }
+  /* ---- box 3x2 : 690 x 460 ---- */
+  .box { width:690px; height:460px; grid-template-rows:66px 108px 122px 52px 1fr; grid-template-columns:1fr 92px; }
+  .box > .hd { grid-column:1 / 3; }
+  .box .r-id { grid-column:1; padding:8px 12px; display:flex; flex-direction:column; justify-content:space-between; border-bottom:var(--line) solid var(--ink); }
+  .box .r-side { grid-column:2; grid-row:2 / 5; border-left:var(--line) solid var(--ink); border-bottom:var(--line) solid var(--ink); padding:10px 14px; }
+  .box .r-route { grid-column:1; display:grid; grid-template-columns:1fr 1fr 1.05fr; border-bottom:var(--line) solid var(--ink); }
+  .box .r-csg { grid-column:1; display:flex; align-items:center; gap:10px; padding:0 12px; border-bottom:var(--line) solid var(--ink); }
+  .box .r-foot { grid-column:1 / 3; display:grid; grid-template-columns:1fr 92px; }
+  .box .r-foot .bcw { padding:10px 14px 4px; display:flex; flex-direction:column; gap:4px; }
+  .box .r-foot .qrw { border-left:var(--line) solid var(--ink); padding:9px; }
+
+  .stop { padding:9px 10px 10px; display:flex; flex-direction:column; justify-content:space-between; gap:6px; }
+  .stop + .stop { border-left:2px dashed var(--ink); }
+  .stop.to + .stop { border-left:0; }
+  .stop.to { border-left:0; }
+
+  /* ---- pouch 2x3 : 460 x 690 ---- */
+  .pouch { width:460px; height:690px; grid-template-columns:1fr 120px; grid-template-rows:68px 76px 40px 34px 40px 84px 84px 84px 44px 1fr; }
+  .pouch .cells { height:32px !important; }
+  .pouch > .hd { grid-column:1 / 3; }
+  .pouch .p-id { grid-column:1; padding:9px 12px; display:flex; flex-direction:column; justify-content:space-between; border-bottom:var(--line) solid var(--ink); }
+  .pouch .p-side { grid-column:2; grid-row:2 / 10; border-left:var(--line) solid var(--ink); padding:10px 12px; border-bottom:var(--line) solid var(--ink); }
+  .pouch .p-row { grid-column:1; padding:8px 12px; border-bottom:var(--line) solid var(--ink); display:flex; align-items:center; gap:10px; }
+  .pouch .p-stop { grid-column:1; padding:8px 12px 10px; border-bottom:var(--line) solid var(--ink); display:flex; flex-direction:column; justify-content:space-between; }
+  .pouch .p-stop.dash { border-bottom:2px dashed var(--ink); }
+  .pouch .p-foot { grid-column:1 / 3; display:grid; grid-template-columns:1fr 120px; }
+  .pouch .p-foot .bcw { padding:10px 12px 10px; display:flex; flex-direction:column; justify-content:center; gap:6px; }
+  .pouch .p-foot .qrw { border-left:var(--line) solid var(--ink); padding:12px; display:flex; align-items:center; justify-content:center; }
+  .pouch .p-foot .qrw svg { width:100% !important; height:auto !important; aspect-ratio:1; }
+
+  /* site-printed */
+  .big { font-family:'Archivo Narrow','Archivo',sans-serif; font-weight:700; line-height:.9; letter-spacing:-.01em; }
+  .pouch.sp { grid-template-rows:50px 104px 76px 94px 94px 94px 44px 1fr; }
+  .pouch.sp .p-side { grid-row:2 / 8; }
+  .pouch.sp .p-row.pk { padding:0; gap:0; align-items:stretch; }
+  .tagbig { background:var(--ink); color:#fff; font-family:'Archivo',sans-serif; font-weight:900; letter-spacing:.14em; display:flex; align-items:center; justify-content:center; }
+  .stop.big-stop { justify-content:flex-end; }
+  .stop.big-stop .big { font-size:62px; }
+  .stop.to .big { color:#fff; }
+  .pouch.nb > .hd, .pouch.nb > .p-id, .pouch.nb > .p-row, .pouch.nb > .p-stop { grid-column:1 / 3; }
+  .pouch.nb { grid-template-rows:68px 76px 40px 34px 40px 80px 80px 80px 44px 1fr; }
+  .pouch.sp.nb { grid-template-rows:50px 104px 76px 94px 94px 94px 44px 1fr; }
+  .pouch.nb .p-foot .bcw { justify-content:center; }
+  /* ---- side-by-side sheet ---- */
+  .grid { display:grid; grid-template-columns:repeat(2, max-content); column-gap:44px; row-gap:14px; align-items:start; }
+  .colhead { display:flex; flex-direction:column; gap:2px; padding-bottom:4px; border-bottom:2px solid var(--ink); }
+  .colhead b { font-size:18px; letter-spacing:-.01em; }
+  .colhead span { font-size:12.5px; color:var(--muted); }
+  .rowhead { grid-column:1 / 3; margin-top:18px; font-size:15px; }
+  .rowhead b { font-weight:900; letter-spacing:.06em; }
+  .rowhead .size { color:var(--muted); font-size:12.5px; margin-left:8px; }
+  .lbl { zoom:var(--z,1); }
+  .notes { margin-top:34px; max-width:1180px; display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
+  .note { background:#fff; border:1px solid #e3dfd9; border-radius:14px; padding:14px 16px; font-size:13.5px; line-height:1.45; }
+  .note b { display:block; margin-bottom:3px; font-size:14px; }
+  .note .n { display:inline-flex; width:20px; height:20px; border-radius:50%; background:#f97316; color:#fff; font-size:11px; font-weight:700; align-items:center; justify-content:center; margin-right:7px; }
+</style>
+</head>
+<body>
+<h1>Shipping labels — Stock and Site printed</h1>
+<p class="sub">Stock = pre-printed sticker the driver fills by hand. Site printed = printed at the pickup point on the Bluetooth printer. Black and white only, matte label stock, 203 dpi thermal-safe line weights. Sample data only.</p>
+<div class="bar">
+  <label><input type="checkbox" id="fill"> Show sample handwriting on Stock labels</label>
+</div>
+
+<div class="grid">
+  <div class="colhead"><b>Stock</b><span>Pre-printed, filled by hand</span></div>
+  <div class="colhead"><b>Site printed</b><span>Printed at pickup</span></div>
+
+  <div class="rowhead"><b>BOX</b> — printed on boxes <span class="size">3 × 2 in</span></div>
+  <div class="cellw"><div class="lbl box" id="box"></div></div>
+  <div class="cellw"><div class="lbl box keep" id="box2"></div></div>
+
+  <div class="rowhead"><b>POUCH</b> — goes on documents <span class="size">2 × 3 in</span></div>
+  <div class="cellw"><div class="lbl pouch nb" id="pouch"></div></div>
+  <div class="cellw"><div class="lbl pouch sp nb" id="pouch2"></div></div>
+</div>
+
+<div class="notes">
+  <div class="note"><b><span class="n">1</span>QR fully inside the frame</b>The QR sits in its own padded cell on both sizes. The earlier box version clipped it at the bottom edge.</div>
+  <div class="note"><b><span class="n">2</span>Printed serial on both</b>Box and pouch both carry the serial number under the barcode, so a damaged barcode can still be keyed in.</div>
+  <div class="note"><b><span class="n">3</span>Same four modes as the app</b>SURFACE · AIR · RAIL · WATER/OTHER on both sizes (no SEA, no SFC).</div>
+  <div class="note"><b><span class="n">4</span>Character cells for codes</b>Docket number and hub codes are written one character per cell, which is easier to read and to scan back in.</div>
+  <div class="note"><b><span class="n">7</span>Pouch QR = docket number</b>The pouch is not scanned in the pickup process like the box labels. Its QR encodes only the docket number; from a logged-in device it opens the docket details. (QR here is a placeholder drawing.)</div>
+  <div class="note"><b><span class="n">6</span>Pouch = 1 per docket</b>The pouch goes on the documents, once per docket. Its Pack field is the total number of boxes (no slash) and it carries no package barcodes. The docket number keeps its trailing 00 (parent docket). Instead of package barcodes, the package series is written on it: first to last of the 12-digit package numbers, each unique per parcel and independent of the docket number. Box labels keep "this box / total".</div>
+  <div class="note"><b><span class="n">5</span>Same rows on both sizes</b>Box and pouch now have the same fields in the same order, one writing area per row.</div>
+</div>
+
+<script>
+// deterministic pseudo-random so the samples never change
+function rng(seed){ let s=0; for (const c of seed) s=(s*31+c.charCodeAt(0))>>>0; return ()=>((s=(s*1664525+1013904223)>>>0)/4294967296); }
+function barcode(seed, vertical){
+  const r=rng(seed); let x=0, rects='';
+  const total=150;
+  while (x<total){ const w=1+Math.floor(r()*3); if (x%2===0 || r()>.15) rects+=`<rect x="${x}" y="0" width="${w}" height="60" />`; x+=w+1+Math.floor(r()*2); }
+  const w=x;
+  const svg=`<svg class="bc" viewBox="0 0 ${w} 60" preserveAspectRatio="none" fill="#000" shape-rendering="crispEdges">${rects}</svg>`;
+  return svg;
+}
+function qr(seed){
+  const n=25, r=rng(seed); let c='';
+  const finder=(ox,oy)=>{ for(let y=0;y<7;y++)for(let x=0;x<7;x++){ const edge=x===0||y===0||x===6||y===6; const core=x>=2&&x<=4&&y>=2&&y<=4; if(edge||core) c+=`<rect x="${ox+x}" y="${oy+y}" width="1" height="1"/>`; } };
+  const inF=(x,y)=>(x<8&&y<8)||(x>n-9&&y<8)||(x<8&&y>n-9);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){ if(!inF(x,y) && r()>.52) c+=`<rect x="${x}" y="${y}" width="1" height="1"/>`; }
+  finder(0,0); finder(n-7,0); finder(0,n-7);
+  return `<svg viewBox="-1 -1 ${n+2} ${n+2}" style="width:100%;height:100%;display:block" fill="#000" shape-rendering="crispEdges">${c}</svg>`;
+}
+const cube=`<svg width="26" height="26" viewBox="0 0 26 26"><path d="M13 1 24 7v12l-11 6L2 19V7z" fill="#2b2b2e"/><path d="M13 1 24 7l-11 6L2 7z" fill="#6c6c70"/><path d="M13 13v12L2 19V7z" fill="#111"/></svg>`;
+const cells=(n,txt='',cls='')=>`<div class="cells ${cls}" style="height:36px">${[...Array(n)].map((_,i)=>`<i><span class="hw">${txt[i]||''}</span></i>`).join('')}</div>`;
+const docket=(txt='')=>`<div style="display:flex;gap:0;height:36px;align-items:stretch;width:100%">
+  <div class="cells" style="flex:3">${[...Array(3)].map((_,i)=>`<i><span class="hw">${txt[i]||''}</span></i>`).join('')}</div><span class="gap"></span>
+  <div class="cells" style="flex:4">${[...Array(4)].map((_,i)=>`<i><span class="hw">${txt[3+i]||''}</span></i>`).join('')}</div><span class="gap"></span>
+  <div class="cells" style="flex:3">${[...Array(3)].map((_,i)=>`<i><span class="hw">${txt[7+i]||''}</span></i>`).join('')}</div></div>`;
+const modes=`<div class="modes"><span><b></b>SURFACE</span><span><b></b>AIR</span><span><b></b>RAIL</span><span><b></b>WATER/OTHER</span></div>`;
+const dateCells=`<div class="dcells">${['23','09','26'].map(g=>`<div class="cells">${[0,1].map(i=>`<i><span class="hw">${g[i]}</span></i>`).join('')}</div>`).join('<span class="sl">/</span>')}</div>`;
+const head=`<div class="hd"><div class="logo">${cube}LetsTransport</div>${dateCells}</div>`;
+const pack=`<div style="display:flex;align-items:flex-end;gap:6px"><div class="k" style="padding-bottom:2px">Pack</div><div style="width:48px;height:34px" class="cell"><span class="hw">3</span></div><div style="font-weight:900;font-size:22px;padding-bottom:3px">/</div><div style="width:48px;height:34px" class="cell"><span class="hw">5</span></div></div>`;
+const refln=`<div style="display:flex;align-items:flex-end;gap:8px;flex:1"><span class="k">Ref no.</span><div class="ln" style="flex:1;height:26px;position:relative"></div></div>`;
+
+document.getElementById('box').innerHTML=`
+  ${head}
+  <div class="r-id">
+    <div style="display:flex;gap:14px;align-items:flex-end"><div style="flex:1"><div class="k" style="margin-bottom:3px">Docket no.</div>${docket('1004587208')}</div>${pack}</div>
+    <div style="display:flex;align-items:center;gap:16px">${refln}${modes}</div>
+  </div>
+  <div class="r-side"><div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">${barcode('side',true).replace('<svg','<svg style="transform:rotate(90deg);width:220px;height:62px;flex:none"')}</div></div>
+  <div class="r-route">
+    <div class="stop"><span class="k">From</span>${cells(5,'AGRB1')}</div>
+    <div class="stop"><span class="k">Thru</span>${cells(5,'HWRT1')}</div>
+    <div class="stop to"><span class="k">To</span>${cells(5,'DDNB1')}</div>
+  </div>
+  <div class="r-csg"><span class="k">CSG</span><div class="ln" style="flex:1;height:26px;position:relative"><span class="hw" style="position:absolute;left:4px;bottom:1px;font-size:22px;color:#1d3fa8">Sri Balaji Traders</span></div></div>
+  <div class="r-foot"><div class="bcw"><div style="height:62px">${barcode('main')}</div><div class="sn">9000 1234 5673</div></div><div class="qrw">${qr('stock-box')}</div></div>`;
+// patch: the side barcode row-span for the mode / pack column
+document.getElementById('box').querySelector('.r-side').style.gridRow='2 / 5';
+
+const serLine=(k,v)=>`<div style="display:flex;align-items:flex-end;gap:8px"><span class="k" style="width:34px">${k}</span><div class="ln" style="flex:1;height:26px;position:relative"><span class="hw" style="position:absolute;left:4px;bottom:1px;font-size:22px;color:#1d3fa8">${v}</span></div></div>`;
+document.getElementById('pouch').innerHTML=`
+  ${head.replace('letter-spacing:.18em','')}
+  <div class="p-id"><div class="k" style="margin-bottom:2px">Docket no.</div><div style="display:flex;align-items:flex-end;gap:8px"><div style="flex:1">${docket('1004587208')}</div><div class="big" style="font-size:34px;line-height:1">00</div></div></div>
+  <div class="p-row">${refln}</div>
+  <div class="p-row" style="padding:0 12px"><div style="display:flex;gap:12px;width:100%;justify-content:space-between;align-items:center">${modes.replace('gap:10px','gap:7px')}</div></div>
+  <div class="p-row" style="padding:4px 12px;gap:12px"><span class="k">Pack</span><div class="cell" style="flex:1;height:100%"><span class="hw" style="height:100%;justify-content:center;align-items:center;font-size:26px">5</span></div></div>
+  <div class="p-stop dash"><span class="k">From</span>${cells(5,'AGRB1')}</div>
+  <div class="p-stop dash"><span class="k">Thru</span>${cells(5,'HWRT1')}</div>
+  <div class="p-stop to"><span class="k">To</span>${cells(5,'DDNB1')}</div>
+  <div class="p-row" style="gap:8px"><span class="k">CSG</span><div class="ln" style="flex:1;height:24px;position:relative"><span class="hw" style="position:absolute;left:4px;bottom:1px;font-size:20px;color:#1d3fa8">Sri Balaji</span></div></div>
+  <div class="p-foot"><div class="bcw"><span class="k">Package series</span>${serLine('From','5000 1234 5671')}${serLine('To','5000 1234 5675')}</div><div class="qrw">${qr('1004587208')}</div></div>`;
+
+// ---- site printed ----
+const spHead=(tag)=>`<div class="hd"><div class="logo">${cube}LetsTransport</div>${tag?`<div class="tag">${tag}</div>`:''}<div style="font-family:'Archivo Narrow',sans-serif;font-weight:700;font-size:20px">23-SEP-26</div></div>`;
+const spRef=`<div style="font-size:14px;font-weight:500;display:flex;gap:8px;align-items:baseline"><span class="k">Ref no.</span></div>`;
+document.getElementById('box2').innerHTML=`
+  ${spHead('SURFACE')}
+  <div class="r-id" style="justify-content:space-between"><div style="display:flex;justify-content:space-between;align-items:flex-end"><div class="big" style="font-size:58px">100 4587 208</div><div class="big" style="font-size:44px;padding-bottom:3px">354/800</div></div>${spRef}</div>
+  <div class="r-side"><div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">${barcode('side',true).replace('<svg','<svg style="transform:rotate(90deg);width:220px;height:62px;flex:none"')}</div></div>
+  <div class="r-route">
+    <div class="stop big-stop"><span class="k">From</span><div class="big">AGRB1</div></div>
+    <div class="stop big-stop"><span class="k">Thru</span><div class="big">HWRT1</div></div>
+    <div class="stop big-stop to"><span class="k">To</span><div class="big">DDNB1</div></div>
+  </div>
+  <div class="r-csg"><div class="big" style="font-size:19px;letter-spacing:0;line-height:1">CSG10482-SRIBALAJIT-248001</div></div>
+  <div class="r-foot"><div class="bcw"><div style="height:62px">${barcode('main')}</div><div class="sn">5000 1234 5673</div></div><div class="qrw">${qr('stock-box')}</div></div>`;
+document.getElementById('pouch2').innerHTML=`
+  ${spHead('')}
+  <div class="p-id" style="justify-content:space-between"><div class="big" style="font-size:50px;margin-top:6px">100 4587 208 00</div>${spRef}</div>
+  <div class="p-row pk"><div class="tagbig" style="width:46%;font-size:20px">SURFACE</div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><span class="k" style="font-size:11px">Pack</span><div class="big" style="font-size:46px">5</div></div></div>
+  <div class="p-stop big-stop dash" style="flex-direction:row;align-items:center;gap:14px"><span class="k" style="width:44px">From</span><div class="big" style="font-size:54px">AGRB1</div></div>
+  <div class="p-stop big-stop dash" style="flex-direction:row;align-items:center;gap:14px"><span class="k" style="width:44px">Thru</span><div class="big" style="font-size:54px">HWRT1</div></div>
+  <div class="p-stop to" style="flex-direction:row;align-items:center;gap:14px;background:#0b0b0c;color:#fff"><span class="k" style="width:44px;color:#fff">To</span><div class="big" style="font-size:54px;color:#fff">DDNB1</div></div>
+  <div class="p-row"><div class="big" style="font-size:16px;letter-spacing:0;line-height:1">CSG10482-SRIBALAJIT-248001</div></div>
+  <div class="p-foot"><div class="bcw" style="gap:4px"><span class="k">Package series</span><div style="display:flex;align-items:center;gap:10px"><span class="k" style="width:34px">From</span><div class="big" style="font-size:30px">5000 1234 5671</div></div><div style="display:flex;align-items:center;gap:10px"><span class="k" style="width:34px">To</span><div class="big" style="font-size:30px">5000 1234 5675</div></div></div><div class="qrw">${qr('1004587208')}</div></div>`;
+
+
+function fit(){ const w=innerWidth-60; const z=Math.min(1,w/(684*2+44)); document.documentElement.style.setProperty('--z',z); }
+fit(); addEventListener('resize',fit);
+const dt=[...document.querySelectorAll('.dt')];
+document.getElementById('fill').addEventListener('change',e=>{
+  document.body.classList.toggle('filled',e.target.checked);
+  dt.forEach(d=>{ d.textContent=e.target.checked?'23 / 09 / 26':'__ / __ / __'; d.style.color=e.target.checked?'#1d3fa8':''; });
+});
+</script>
+</body>
+</html>
