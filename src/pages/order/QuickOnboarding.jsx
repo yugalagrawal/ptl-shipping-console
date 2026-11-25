@@ -115,6 +115,7 @@ export default function QuickOnboarding() {
         <div className="text-sm text-amber-800">
           <span className="font-semibold">Not recommended unless required.</span> Use this for customers who are not onboarded or want to try us for some time. They are
           flagged <span className="font-semibold">{QUICK_CLIENT_STATUS}</span> and must go through full Client Onboarding once the trial is over or they want to contract with us.
+          <p className="mt-1.5 font-semibold">Need full onboarding within 45 days of first pickup creation</p>
         </div>
       </div>
 
