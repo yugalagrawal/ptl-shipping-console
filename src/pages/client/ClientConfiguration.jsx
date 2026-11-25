@@ -699,20 +699,20 @@ function ClientConfigForm({ client, canEdit, initialTab }) {
   const [decision, setDecision] = useState(() => (isPending || pendingConfigChange(client.id) ? null : lastConfigDecision(client.id)))
   const [values, setValues] = useState(() => (req ? req.to : saved))
   const locked = Boolean(req)
-  // Client Edit Request: the client's onboarding details open for editing; submitting sends them into Client Approvals.
+  // Update Client Request: the client's onboarding details open for editing; submitting sends them into Client Approvals.
   const [editing, setEditing] = useState(false)
   const [, bumpEdit] = useState(0)
   const editReq = isPending ? null : pendingEditRequests(client.id)[0] ?? null
   const editDecision = isPending || editReq ? null : lastEditDecision(client.id)
   const [editDismissed, setEditDismissed] = useState(false)
   const [showWhy, setShowWhy] = useState(false)
-  // Why an edit request can't be raised right now (null = it can).
+  // Why an Update Client Request can't be raised right now (null = it can).
   const editBlock = isPending
-    ? `${client.name} is still in onboarding approval (${APPROVAL_STAGE_LABEL[client.approvalStage] ?? 'pending'}). Edit requests are for approved clients — until then, changes go through the approval flow itself.`
+    ? `${client.name} is still in onboarding approval (${APPROVAL_STAGE_LABEL[client.approvalStage] ?? 'pending'}). Update Client Requests are for approved clients — until then, changes go through the approval flow itself.`
     : editReq
-      ? 'An edit request for this client is already awaiting approval. Withdraw it or wait for the decision before raising another.'
+      ? 'An Update Client Request for this client is already awaiting approval. Withdraw it or wait for the decision before raising another.'
       : locked
-        ? 'A configuration change for this client is awaiting Sales Admin approval. Wait for the decision (or withdraw it) before raising an edit request.'
+        ? 'A configuration change for this client is awaiting Sales Admin approval. Wait for the decision (or withdraw it) before raising an Update Client Request.'
         : null
   const [activeTab, setActiveTab] = useState(CLIENT_CONFIG_TABS.some((t) => t.id === initialTab) ? initialTab : CLIENT_CONFIG_TABS[0].id)
 
@@ -772,7 +772,7 @@ function ClientConfigForm({ client, canEdit, initialTab }) {
               className={`${btnSecondary} !py-2 ${editBlock ? 'opacity-50' : ''}`}
             >
               <Icon name="edit" className="h-4 w-4" />
-              Client Edit Request
+              Update Client Request
             </button>
           )}
           {canEdit && locked ? (
@@ -843,7 +843,7 @@ function ClientConfigForm({ client, canEdit, initialTab }) {
         <div className="flex items-start justify-between gap-3 rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-100">
           <div className="flex gap-3 text-sm text-amber-900">
             <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-            <div><span className="font-semibold">Can't raise an edit request right now.</span> {editBlock}</div>
+            <div><span className="font-semibold">Can't raise an Update Client Request right now.</span> {editBlock}</div>
           </div>
           <button type="button" onClick={() => setShowWhy(false)} className="shrink-0 text-xs font-medium text-amber-700 hover:underline">Close</button>
         </div>
@@ -862,7 +862,7 @@ function ClientConfigForm({ client, canEdit, initialTab }) {
       )}
       {!editing && !editReq && editDecision && !editDismissed && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-rose-50 p-4 ring-1 ring-rose-100">
-          <div className="text-sm text-rose-800"><span className="font-semibold">Your edit request was sent back:</span> {editDecision.comment}</div>
+          <div className="text-sm text-rose-800"><span className="font-semibold">Your Update Client Request was sent back:</span> {editDecision.comment}</div>
           <button type="button" onClick={() => setEditDismissed(true)} className="text-xs font-medium text-rose-700 hover:underline">Dismiss</button>
         </div>
       )}

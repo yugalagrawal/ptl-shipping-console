@@ -1,4 +1,4 @@
-// Client Edit Request — any change to an ALREADY APPROVED client's onboarding
+// Update Client Request — any change to an ALREADY APPROVED client's onboarding
 // record (company, contact, registrations, billing & contract, KYC documents,
 // or a free-text "other" change). Pricing and Configuration keep their own flows.
 //
@@ -16,11 +16,11 @@ export const EDIT_STAGE = {
   WITHDRAWN: 'withdrawn',
 }
 export const EDIT_STAGE_LABEL = {
-  [EDIT_STAGE.SALES]: 'Edit Request · Pending Sales Approval',
-  [EDIT_STAGE.FINANCE]: 'Edit Request · Pending Finance Approval',
-  [EDIT_STAGE.APPROVED]: 'Edit Request · Approved',
-  [EDIT_STAGE.REJECTED]: 'Edit Request · Correction Requested',
-  [EDIT_STAGE.WITHDRAWN]: 'Edit Request · Withdrawn',
+  [EDIT_STAGE.SALES]: 'Update Client Request · Pending Sales Approval',
+  [EDIT_STAGE.FINANCE]: 'Update Client Request · Pending Finance Approval',
+  [EDIT_STAGE.APPROVED]: 'Update Client Request · Approved',
+  [EDIT_STAGE.REJECTED]: 'Update Client Request · Correction Requested',
+  [EDIT_STAGE.WITHDRAWN]: 'Update Client Request · Withdrawn',
 }
 export const EDIT_STAGE_BADGE = {
   [EDIT_STAGE.SALES]: 'bg-violet-50 text-violet-700',

@@ -449,7 +449,7 @@ function PricingChangeRow({ c, canSales, canFinance, open, onToggle, onDecided }
   )
 }
 
-// A Client Edit Request — any change to an approved client's onboarding record.
+// A Update Client Request — any change to an approved client's onboarding record.
 // Sales Admin first (unless a Sales Admin raised it), then Finance Admin; applied only after the last approval.
 function EditRequestRow({ c, canSales, canFinance, open, onToggle, onDecided }) {
   const [correcting, setCorrecting] = useState(false)
