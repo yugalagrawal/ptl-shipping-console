@@ -1,16 +1,13 @@
 import { useMemo, useState } from 'react'
-import BackButton from '../../components/BackButton.jsx'
-import Icon from '../../components/Icon.jsx'
-import { ClientTile } from '../../components/clientList.jsx'
-import EditRequestChanges from '../../components/EditRequestChanges.jsx'
-import { card, btnPrimary, btnSecondary } from '../../components/ui.js'
-import { useAuth } from '../../context/AuthContext.jsx'
-import { ACTIVE_CLIENTS_SEED } from '../../data/clients.js'
-import { INDIAN_STATES } from '../../data/geo.js'
+import Icon from './Icon.jsx'
+import EditRequestChanges from './EditRequestChanges.jsx'
+import { card, btnPrimary, btnSecondary } from './ui.js'
+import { useAuth } from '../context/AuthContext.jsx'
+import { INDIAN_STATES } from '../data/geo.js'
 import {
-  EDIT_SECTIONS, EDIT_REQUESTS, EDIT_STAGE, EDIT_STAGE_LABEL, EDIT_STAGE_BADGE, REGISTRATION_TYPES, DOCUMENT_TYPES,
-  addEditRequest, withdrawEditRequest, isOpenEditStage, currentValue, fmtValue, activeClientById,
-} from '../../data/clientEditRequests.js'
+  EDIT_SECTIONS, REGISTRATION_TYPES, DOCUMENT_TYPES,
+  addEditRequest, currentValue, fmtValue,
+} from '../data/clientEditRequests.js'
 
 const LABEL = 'mb-1 flex items-center justify-between gap-2 text-xs font-medium text-slate-500'
 const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline focus:outline-2 focus:outline-brand-orange/40'
@@ -91,10 +88,9 @@ function AddBox({ title, hint, children, onAdd, disabled }) {
 
 const BLANK_REG = { idType: REGISTRATION_TYPES[0], idNumber: '', address: '', pincode: '', city: '', state: '' }
 
-function NewRequest({ onSubmitted }) {
+export default function ClientEditRequestForm({ client, onCancel, onSubmitted }) {
   const { user, hasFunction } = useAuth()
   const fromAdmin = hasFunction('client-approvals.manage-onboarding')
-  const [clientId, setClientId] = useState('')
   const [sectionId, setSectionId] = useState(EDIT_SECTIONS[0].id)
   const [drafts, setDrafts] = useState({}) // key -> proposed value
   const [adds, setAdds] = useState([]) // whole new rows: registration | document | other
@@ -103,14 +99,11 @@ function NewRequest({ onSubmitted }) {
   const [other, setOther] = useState({ title: '', detail: '' })
   const [reason, setReason] = useState('')
 
-  const client = activeClientById(clientId)
   const section = EDIT_SECTIONS.find((s) => s.id === sectionId)
   const setDraft = (key, v) => setDrafts((d) => { const n = { ...d }; if (v === undefined) delete n[key]; else n[key] = v; return n })
-  const reset = (id) => { setClientId(id); setDrafts({}); setAdds([]); setReason(''); setSectionId(EDIT_SECTIONS[0].id) }
 
   // Every change = a field whose proposed value differs from what is live + every added row.
   const changes = useMemo(() => {
-    if (!client) return []
     const out = []
     for (const s of EDIT_SECTIONS) {
       if (s.kind === 'list') {
@@ -139,38 +132,25 @@ function NewRequest({ onSubmitted }) {
   const addDoc = () => { setAdds((a) => [...a, { id: uid(), section: 'documents', sectionLabel: 'KYC documents', kind: 'add', label: 'New document', from: '', to: { ...doc } }]); setDoc({ type: DOCUMENT_TYPES[0], fileName: '' }) }
   const addOther = () => { setAdds((a) => [...a, { id: uid(), section: 'other', sectionLabel: 'Other change', kind: 'other', label: other.title.trim(), from: '', to: other.detail.trim() }]); setOther({ title: '', detail: '' }) }
 
-  const canSubmit = client && changes.length > 0 && reason.trim().length > 0
+  const canSubmit = changes.length > 0 && reason.trim().length > 0
   const submit = () => {
-    addEditRequest({ clientId: client.id, clientName: client.name, changes, reason: reason.trim(), raisedBy: user?.name ?? 'You', fromAdmin })
-    reset('')
-    onSubmitted()
+    onSubmitted(addEditRequest({ clientId: client.id, clientName: client.name, changes, reason: reason.trim(), raisedBy: user?.name ?? 'You', fromAdmin }))
   }
 
   const idRows = client?.details?.identifications ?? []
   return (
     <div className="space-y-5">
-      <section className={`${card} p-5`}>
-        <div className="grid items-end gap-4 sm:grid-cols-[minmax(0,320px)_1fr]">
-          <label className="block">
-            <span className={LABEL}>Client</span>
-            <select value={clientId} onChange={(e) => reset(e.target.value)} className={INPUT}>
-              <option value="">Select an approved client</option>
-              {ACTIVE_CLIENTS_SEED.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </label>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-            <span className="font-medium text-slate-600">Approval route</span>
-            {!fromAdmin && <><span className="rounded-full bg-violet-50 px-2.5 py-1 font-medium text-violet-700">Sales Admin</span><span>→</span></>}
-            <span className="rounded-full bg-sky-50 px-2.5 py-1 font-medium text-sky-700">Finance Admin</span>
-            <span>→</span>
-            <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-medium text-emerald-700">Applied to client</span>
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-slate-500">Edit any detail below, or add a registration, document or other change. Nothing goes live until it is approved.</p>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <span className="font-medium text-slate-600">Approval route</span>
+          {!fromAdmin && <><span className="rounded-full bg-violet-50 px-2.5 py-1 font-medium text-violet-700">Sales Admin</span><span>→</span></>}
+          <span className="rounded-full bg-sky-50 px-2.5 py-1 font-medium text-sky-700">Finance Admin</span>
+          <span>→</span>
+          <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-medium text-emerald-700">Applied to client</span>
         </div>
-      </section>
+      </div>
 
-      {!client ? (
-        <div className={`${card} px-6 py-12 text-center text-sm text-slate-400`}>Pick a client to start. You can change, add or update anything on its onboarding record.</div>
-      ) : (
         <>
           <section className={`${card} overflow-hidden`}>
             <div className="flex gap-5 overflow-x-auto border-b border-slate-100 px-5">
@@ -257,70 +237,14 @@ function NewRequest({ onSubmitted }) {
             </label>
             <div className="mt-4 flex items-center justify-end gap-3">
               <span className="text-xs text-slate-400">Live values stay as they are until approved.</span>
+              <button type="button" onClick={onCancel} className={btnSecondary}>Cancel</button>
               <button type="button" disabled={!canSubmit} onClick={submit} className={`${btnPrimary} disabled:cursor-not-allowed disabled:opacity-40`}>
                 Submit for approval
               </button>
             </div>
           </section>
         </>
-      )}
     </div>
   )
 }
 
-function RequestsList() {
-  const [, bump] = useState(0)
-  const [openId, setOpenId] = useState(null)
-  const rows = EDIT_REQUESTS.filter((r) => r.stage !== EDIT_STAGE.WITHDRAWN)
-  if (rows.length === 0) return <div className={`${card} px-6 py-12 text-center text-sm text-slate-400`}>No edit requests yet.</div>
-  return (
-    <div className={`${card} divide-y divide-slate-100 overflow-hidden`}>
-      {rows.map((r) => {
-        const open = openId === r.id
-        return (
-          <div key={r.id} className={open ? 'bg-slate-50/40' : ''}>
-            <button type="button" onClick={() => setOpenId(open ? null : r.id)} className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-slate-50/70">
-              <ClientTile name={r.clientName} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium text-slate-900">{r.clientName}</div>
-                <div className="mt-0.5 text-xs text-slate-400">{r.changes.length} change{r.changes.length === 1 ? '' : 's'} · by {r.raisedBy} · {r.raisedAt}</div>
-              </div>
-              <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${EDIT_STAGE_BADGE[r.stage]}`}>{EDIT_STAGE_LABEL[r.stage]}</span>
-              <Icon name="chevron" className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : '-rotate-90'}`} />
-            </button>
-            {open && (
-              <div className="space-y-3 border-t border-slate-100 p-5">
-                <p className="text-sm text-slate-600"><span className="font-medium text-slate-800">Reason:</span> {r.reason}</p>
-                <EditRequestChanges changes={r.changes} />
-                {r.stage === EDIT_STAGE.REJECTED && r.comment && <div className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 ring-1 ring-rose-100"><span className="font-semibold">Reviewer:</span> {r.comment}</div>}
-                {isOpenEditStage(r.stage) && (
-                  <button type="button" onClick={() => { withdrawEditRequest(r.id); bump((n) => n + 1) }} className="text-xs font-medium text-slate-500 hover:text-slate-800">Withdraw request</button>
-                )}
-              </div>
-            )}
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-export default function ClientEditRequest() {
-  const [tab, setTab] = useState('new')
-  const openCount = EDIT_REQUESTS.filter((r) => isOpenEditStage(r.stage)).length
-  return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <BackButton />
-        <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Client Edit Request</h1>
-        <p className="mt-0.5 text-xs text-slate-500">Change, add or update anything on an approved client. Nothing goes live until it is approved.</p>
-      </div>
-      <div className="flex gap-1 rounded-xl bg-slate-100 p-1 text-sm font-medium sm:w-fit">
-        {[['new', 'New request'], ['all', `Requests${openCount ? ` (${openCount} open)` : ''}`]].map(([id, label]) => (
-          <button key={id} type="button" onClick={() => setTab(id)} className={`rounded-lg px-4 py-1.5 transition-colors ${tab === id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>{label}</button>
-        ))}
-      </div>
-      {tab === 'new' ? <NewRequest onSubmitted={() => setTab('all')} /> : <RequestsList />}
-    </div>
-  )
-}

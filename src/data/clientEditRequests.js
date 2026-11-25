@@ -123,6 +123,7 @@ export function addEditRequest({ clientId, clientName, changes, reason, raisedBy
   EDIT_REQUESTS.unshift(row)
   return row
 }
+export const lastEditDecision = (clientId) => EDIT_REQUESTS.find((c) => c.clientId === clientId && c.stage === EDIT_STAGE.REJECTED) ?? null
 export const pendingEditRequests = (clientId) => EDIT_REQUESTS.filter((c) => c.clientId === clientId && isOpenEditStage(c.stage))
 
 // Sales Admin's approval passes it to Finance Admin.

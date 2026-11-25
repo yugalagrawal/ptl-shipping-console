@@ -1,5 +1,5 @@
 import BackButton from '../../components/BackButton.jsx'
-import { useSearchParams, useNavigate } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import Avatar from '../../components/Avatar.jsx'
 import Icon from '../../components/Icon.jsx'
@@ -21,6 +21,9 @@ import PartyFormModal from '../../components/PartyFormModal.jsx'
 import { guessSiteType } from '../../data/parties.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import AddPricingFlow from '../../components/AddPricingFlow.jsx'
+import ClientEditRequestForm from '../../components/ClientEditRequestForm.jsx'
+import EditRequestChanges from '../../components/EditRequestChanges.jsx'
+import { pendingEditRequests, lastEditDecision, withdrawEditRequest, EDIT_STAGE_LABEL, EDIT_STAGE_BADGE } from '../../data/clientEditRequests.js'
 import PricingPreviewModal from '../../components/PricingPreviewModal.jsx'
 import { submitPricingChange, pendingPricingChange, lastPricingDecision, withdrawPricingChange, PRICING_CHANGE_LABEL, PRICING_CHANGE_BADGE } from '../../data/pricingChanges.js'
 import { submitConfigChange, pendingConfigChange, lastConfigDecision, withdrawConfigChange, CONFIG_CHANGE_STATUS, CONFIG_CHANGE_LABEL, CONFIG_CHANGE_BADGE } from '../../data/configChanges.js'
@@ -698,6 +701,12 @@ function ClientConfigForm({ client, canEdit, initialTab }) {
   const [decision, setDecision] = useState(() => (isPending || pendingConfigChange(client.id) ? null : lastConfigDecision(client.id)))
   const [values, setValues] = useState(() => (req ? req.to : saved))
   const locked = Boolean(req)
+  // Client Edit Request: the client's onboarding details open for editing; submitting sends them into Client Approvals.
+  const [editing, setEditing] = useState(false)
+  const [, bumpEdit] = useState(0)
+  const editReq = isPending ? null : pendingEditRequests(client.id)[0] ?? null
+  const editDecision = isPending || editReq ? null : lastEditDecision(client.id)
+  const [editDismissed, setEditDismissed] = useState(false)
   const [activeTab, setActiveTab] = useState(CLIENT_CONFIG_TABS.some((t) => t.id === initialTab) ? initialTab : CLIENT_CONFIG_TABS[0].id)
 
   function handleChange(fieldId, value) {
@@ -746,6 +755,14 @@ function ClientConfigForm({ client, canEdit, initialTab }) {
               <div className="text-[11px] tabular-nums text-slate-400">{clientCodeFor(client.id, (id) => groupById(id)?.name)}</div>
             </div>
           </div>
+          {!editing && (
+          <div className="flex flex-wrap items-center gap-3">
+          {canEdit && !isPending && !editing && !locked && (
+            <button type="button" disabled={Boolean(editReq)} onClick={() => { setEditing(true); setEditDismissed(false) }} title={editReq ? 'An edit request is already awaiting approval' : 'Change or add any detail of this client'} className={`${btnSecondary} !py-2 disabled:cursor-not-allowed disabled:opacity-40`}>
+              <Icon name="edit" className="h-4 w-4" />
+              Client Edit Request
+            </button>
+          )}
           {canEdit && locked ? (
             <button type="button" onClick={handleWithdraw} className="text-sm font-medium text-slate-500 hover:text-slate-800">
               Withdraw request
@@ -763,7 +780,10 @@ function ClientConfigForm({ client, canEdit, initialTab }) {
           ) : (
             <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">View only</span>
           )}
+          </div>
+          )}
         </div>
+        {!editing && (
         <div className="flex gap-6 overflow-x-auto border-t border-slate-100 px-5">
           {CLIENT_CONFIG_TABS.map((tab) => (
             <button
@@ -778,6 +798,7 @@ function ClientConfigForm({ client, canEdit, initialTab }) {
             </button>
           ))}
         </div>
+        )}
       </div>
 
       {locked && (
@@ -806,7 +827,30 @@ function ClientConfigForm({ client, canEdit, initialTab }) {
         </div>
       )}
 
-      <ConfigTabBody tab={currentTab} client={client} values={values} onChange={handleChange} readOnly={!canEdit || locked} canEdit={canEdit} />
+      {!editing && editReq && (
+        <div className="space-y-3 rounded-2xl bg-violet-50 p-4 ring-1 ring-violet-100">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="text-sm text-violet-900">
+              <span className={`mr-2 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${EDIT_STAGE_BADGE[editReq.stage]}`}>{EDIT_STAGE_LABEL[editReq.stage]}</span>
+              {editReq.changes.length} change{editReq.changes.length === 1 ? '' : 's'} requested by {editReq.raisedBy} — the client record stays as it is until approved.
+            </div>
+            {canEdit && <button type="button" onClick={() => { withdrawEditRequest(editReq.id); bumpEdit((n) => n + 1) }} className="text-xs font-medium text-slate-500 hover:text-slate-800">Withdraw request</button>}
+          </div>
+          <EditRequestChanges changes={editReq.changes} />
+        </div>
+      )}
+      {!editing && !editReq && editDecision && !editDismissed && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-rose-50 p-4 ring-1 ring-rose-100">
+          <div className="text-sm text-rose-800"><span className="font-semibold">Your edit request was sent back:</span> {editDecision.comment}</div>
+          <button type="button" onClick={() => setEditDismissed(true)} className="text-xs font-medium text-rose-700 hover:underline">Dismiss</button>
+        </div>
+      )}
+
+      {editing ? (
+        <ClientEditRequestForm client={client} onCancel={() => setEditing(false)} onSubmitted={() => { setEditing(false); bumpEdit((n) => n + 1) }} />
+      ) : (
+        <ConfigTabBody tab={currentTab} client={client} values={values} onChange={handleChange} readOnly={!canEdit || locked} canEdit={canEdit} />
+      )}
     </div>
   )
 }
@@ -814,7 +858,6 @@ function ClientConfigForm({ client, canEdit, initialTab }) {
 export default function ClientConfiguration() {
   const { hasFunction } = useAuth()
   const canEdit = hasFunction('client-configuration.manage')
-  const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [sortMode, setSortMode] = useState('recent')
   const [statusFilter, setStatusFilter] = useState([])
@@ -874,18 +917,8 @@ export default function ClientConfiguration() {
         ) : (
           <BackButton />
         )}
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Client Configuration</h1>
-            <p className="mt-0.5 text-xs text-slate-500">Operational configuration for each client: booking, handling and pickup behavior.</p>
-          </div>
-          {!selectedClient && canEdit && (
-            <button type="button" onClick={() => navigate('/client-module/client-configuration/edit-request')} className={btnPrimary}>
-              <Icon name="edit" className="h-4 w-4" />
-              Client Edit Request
-            </button>
-          )}
-        </div>
+        <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Client Configuration</h1>
+        <p className="mt-0.5 text-xs text-slate-500">Operational configuration for each client: booking, handling and pickup behavior.</p>
       </div>
 
       {selectedClient ? (
