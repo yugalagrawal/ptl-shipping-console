@@ -83,8 +83,6 @@ export default function ClientEditRequestForm({ client, onCancel, onSubmitted })
   const [billAdds, setBillAdds] = useState([]) // [{ id, type, fileName }]
   const [pricingAdds, setPricingAdds] = useState([])
   const [addingPricing, setAddingPricing] = useState(false)
-  const [others, setOthers] = useState([])
-  const [other, setOther] = useState({ title: '', detail: '' })
   const [reason, setReason] = useState('')
 
   const setC = (k, v) => setCo((c) => ({ ...c, [k]: v }))
@@ -143,9 +141,8 @@ export default function ClientEditRequestForm({ client, onCancel, onSubmitted })
     pricingAdds.forEach((p) => out.push({ id: `pricing.${p._id}`, section: 'pricing', sectionLabel: SECTION_LABEL.pricing, kind: 'add', label: 'New pricing', from: '', text: `${p.name} · ${p.modes.join(', ')}${p.intraRate != null ? ` · Intra ₹${p.intraRate}/kg` : ''}`, to: { ...p, _id: undefined }, undo: () => setPricingAdds((r) => r.filter((x) => x._id !== p._id)) }))
     Object.entries(kycReplace).forEach(([type, f]) => out.push({ id: `kyc.${type}`, section: 'documents', sectionLabel: SECTION_LABEL.documents, kind: 'add', label: `${type} · replaced`, from: '', to: { type, fileName: f.name }, undo: () => setKycReplace((m) => { const n = { ...m }; delete n[type]; return n }) }))
     kycNew.forEach((k) => out.push({ id: `kyc.new.${k.id}`, section: 'documents', sectionLabel: SECTION_LABEL.documents, kind: 'add', label: 'New document', from: '', to: { type: k.type, fileName: k.file?.name ?? '' }, undo: () => setKycNew((r) => r.filter((x) => x.id !== k.id)) }))
-    others.forEach((o) => out.push({ id: `other.${o.id}`, section: 'other', sectionLabel: SECTION_LABEL.other, kind: 'other', label: o.title, from: '', to: o.detail, undo: () => setOthers((r) => r.filter((x) => x.id !== o.id)) }))
     return out
-  }, [co, ct, bl, cft, ids, panFile, billAdds, pricingAdds, kycReplace, kycNew, others, orig, d])
+  }, [co, ct, bl, cft, ids, panFile, billAdds, pricingAdds, kycReplace, kycNew, orig, d])
   const countFor = (key) => changes.filter((c) => c.section === key).length
 
   // Things that stop a submit.
@@ -497,23 +494,9 @@ export default function ClientEditRequestForm({ client, onCancel, onSubmitted })
           <EditRequestChanges changes={changes} onRemove={(ch) => changes.find((c) => c.id === ch.id)?.undo()} />
         )}
 
-        <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-4">
-          <div className="mb-3 flex items-baseline justify-between gap-2">
-            <span className="text-sm font-semibold text-slate-800">Anything else</span>
-            <span className="text-[11px] text-slate-400">For a change none of the steps cover</span>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] sm:items-end">
-            <label className="block"><span className={LABEL}>What needs to change</span><input value={other.title} onChange={(e) => setOther({ ...other, title: e.target.value })} placeholder="e.g. Add a second billing contact" className={`${INPUT} ${INPUT_OK}`} /></label>
-            <label className="block"><span className={LABEL}>Details</span><input value={other.detail} onChange={(e) => setOther({ ...other, detail: e.target.value })} placeholder="Describe exactly what should be added, updated or removed." className={`${INPUT} ${INPUT_OK}`} /></label>
-            <button type="button" disabled={!other.title.trim() || !other.detail.trim()} onClick={() => { setOthers((r) => [...r, { id: uid(), title: other.title.trim(), detail: other.detail.trim() }]); setOther({ title: '', detail: '' }) }} className={`${btnSecondary} !py-2 text-xs disabled:cursor-not-allowed disabled:opacity-40`}>
-              <Icon name="plus" className="h-3.5 w-3.5" /> Add to request
-            </button>
-          </div>
-        </div>
-
         <label className="mt-4 block">
           <span className={LABEL}>Reason for the change <span className="text-rose-500">*</span></span>
-          <textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is this needed? Approvers see this first." className={`${INPUT} ${INPUT_OK}`} />
+          <textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Explain in as much detail as possible" className={`${INPUT} ${INPUT_OK}`} />
         </label>
         {blockers.length > 0 && changes.length > 0 && <p className="mt-3 text-xs text-rose-600">Fix first: {[...new Set(blockers)].join(' · ')}</p>}
         <div className="mt-4 flex items-center justify-end gap-3">
