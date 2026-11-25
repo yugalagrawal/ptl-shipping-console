@@ -176,8 +176,7 @@ export default function ClientEditRequestForm({ client, onCancel, onSubmitted })
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-slate-500">Same steps as onboarding. Change anything, add a GSTIN, document or pricing — nothing goes live until it is approved.</p>
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
           <span className="font-medium text-slate-600">Approval route</span>
           {!fromAdmin && <><span className="rounded-full bg-violet-50 px-2.5 py-1 font-medium text-violet-700">Sales Admin</span><span>→</span></>}
