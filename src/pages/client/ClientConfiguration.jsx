@@ -707,6 +707,15 @@ function ClientConfigForm({ client, canEdit, initialTab }) {
   const editReq = isPending ? null : pendingEditRequests(client.id)[0] ?? null
   const editDecision = isPending || editReq ? null : lastEditDecision(client.id)
   const [editDismissed, setEditDismissed] = useState(false)
+  const [showWhy, setShowWhy] = useState(false)
+  // Why an edit request can't be raised right now (null = it can).
+  const editBlock = isPending
+    ? `${client.name} is still in onboarding approval (${APPROVAL_STAGE_LABEL[client.approvalStage] ?? 'pending'}). Edit requests are for approved clients — until then, changes go through the approval flow itself.`
+    : editReq
+      ? 'An edit request for this client is already awaiting approval. Withdraw it or wait for the decision before raising another.'
+      : locked
+        ? 'A configuration change for this client is awaiting Sales Admin approval. Wait for the decision (or withdraw it) before raising an edit request.'
+        : null
   const [activeTab, setActiveTab] = useState(CLIENT_CONFIG_TABS.some((t) => t.id === initialTab) ? initialTab : CLIENT_CONFIG_TABS[0].id)
 
   function handleChange(fieldId, value) {
@@ -757,8 +766,13 @@ function ClientConfigForm({ client, canEdit, initialTab }) {
           </div>
           {!editing && (
           <div className="flex flex-wrap items-center gap-3">
-          {canEdit && !isPending && !editing && !locked && (
-            <button type="button" disabled={Boolean(editReq)} onClick={() => { setEditing(true); setEditDismissed(false) }} title={editReq ? 'An edit request is already awaiting approval' : 'Change or add any detail of this client'} className={`${btnSecondary} !py-2 disabled:cursor-not-allowed disabled:opacity-40`}>
+          {canEdit && !editing && (
+            <button
+              type="button"
+              aria-disabled={Boolean(editBlock)}
+              onClick={() => { if (editBlock) { setShowWhy((v) => !v); return } setEditing(true); setEditDismissed(false) }}
+              className={`${btnSecondary} !py-2 ${editBlock ? 'opacity-50' : ''}`}
+            >
               <Icon name="edit" className="h-4 w-4" />
               Client Edit Request
             </button>
@@ -827,6 +841,15 @@ function ClientConfigForm({ client, canEdit, initialTab }) {
         </div>
       )}
 
+      {!editing && showWhy && editBlock && (
+        <div className="flex items-start justify-between gap-3 rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-100">
+          <div className="flex gap-3 text-sm text-amber-900">
+            <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <div><span className="font-semibold">Can't raise an edit request right now.</span> {editBlock}</div>
+          </div>
+          <button type="button" onClick={() => setShowWhy(false)} className="shrink-0 text-xs font-medium text-amber-700 hover:underline">Close</button>
+        </div>
+      )}
       {!editing && editReq && (
         <div className="space-y-3 rounded-2xl bg-violet-50 p-4 ring-1 ring-violet-100">
           <div className="flex flex-wrap items-center justify-between gap-3">
