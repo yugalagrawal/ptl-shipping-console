@@ -1,5 +1,5 @@
 import BackButton from '../../components/BackButton.jsx'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, useNavigate } from 'react-router-dom'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import Avatar from '../../components/Avatar.jsx'
 import Icon from '../../components/Icon.jsx'
@@ -814,6 +814,7 @@ function ClientConfigForm({ client, canEdit, initialTab }) {
 export default function ClientConfiguration() {
   const { hasFunction } = useAuth()
   const canEdit = hasFunction('client-configuration.manage')
+  const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [sortMode, setSortMode] = useState('recent')
   const [statusFilter, setStatusFilter] = useState([])
@@ -873,8 +874,18 @@ export default function ClientConfiguration() {
         ) : (
           <BackButton />
         )}
-        <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Client Configuration</h1>
-        <p className="mt-0.5 text-xs text-slate-500">Operational configuration for each client: booking, handling and pickup behavior.</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Client Configuration</h1>
+            <p className="mt-0.5 text-xs text-slate-500">Operational configuration for each client: booking, handling and pickup behavior.</p>
+          </div>
+          {!selectedClient && canEdit && (
+            <button type="button" onClick={() => navigate('/client-module/client-configuration/edit-request')} className={btnPrimary}>
+              <Icon name="edit" className="h-4 w-4" />
+              Client Edit Request
+            </button>
+          )}
+        </div>
       </div>
 
       {selectedClient ? (

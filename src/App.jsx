@@ -9,6 +9,7 @@ import ActiveClients from './pages/client/ActiveClients.jsx'
 import ClientDetail from './pages/client/ClientDetail.jsx'
 import ClientPricingConfiguration from './pages/client/ClientPricingConfiguration.jsx'
 import ClientConfiguration from './pages/client/ClientConfiguration.jsx'
+import ClientEditRequest from './pages/client/ClientEditRequest.jsx'
 import ClientEmailLogs from './pages/client/ClientEmailLogs.jsx'
 import ClientProspects from './pages/client/ClientProspects.jsx'
 import PartnerOnboarding from './pages/partner/PartnerOnboarding.jsx'
@@ -87,6 +88,7 @@ export default function App() {
         <Route path="/client-module/active-clients/:clientId" element={<ClientDetail />} />
         <Route path="/client-module/pricing-configuration" element={<ClientPricingConfiguration />} />
         <Route path="/client-module/client-configuration" element={<ClientConfiguration />} />
+        <Route path="/client-module/client-configuration/edit-request" element={<ClientEditRequest />} />
         <Route path="/client-module/email-logs" element={<ClientEmailLogs />} />
         <Route path="/client-module/prospects" element={<ClientProspects />} />
         <Route path="/partner-module/onboarding" element={<PartnerOnboarding />} />

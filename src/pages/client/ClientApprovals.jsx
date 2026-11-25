@@ -22,6 +22,8 @@ import { ConfigTabBody } from './ClientConfiguration.jsx'
 import { CLIENT_CONFIG_TABS, defaultClientConfigValues, configOverrides } from '../../data/clientConfigFields.js'
 import { ACTIVATIONS_SEED, ACTIVATION_STATUS } from '../../data/activations.js'
 import { useAuth } from '../../context/AuthContext.jsx'
+import EditRequestChanges from '../../components/EditRequestChanges.jsx'
+import { EDIT_REQUESTS, EDIT_STAGE, EDIT_STAGE_LABEL, EDIT_STAGE_BADGE, approveEditAtSales, approveEditAtFinance, rejectEditRequest } from '../../data/clientEditRequests.js'
 import { CONFIG_CHANGES, CONFIG_CHANGE_STATUS, CONFIG_CHANGE_LABEL, CONFIG_CHANGE_BADGE, approveConfigChange, rejectConfigChange } from '../../data/configChanges.js'
 
 // Sales Admin's decision on a client, below the review cards. Two independent
@@ -447,6 +449,60 @@ function PricingChangeRow({ c, canSales, canFinance, open, onToggle, onDecided }
   )
 }
 
+// A Client Edit Request — any change to an approved client's onboarding record.
+// Sales Admin first (unless a Sales Admin raised it), then Finance Admin; applied only after the last approval.
+function EditRequestRow({ c, canSales, canFinance, open, onToggle, onDecided }) {
+  const [correcting, setCorrecting] = useState(false)
+  const [comment, setComment] = useState('')
+  const stageSales = c.stage === EDIT_STAGE.SALES
+  const stageFinance = c.stage === EDIT_STAGE.FINANCE
+  const active = stageSales || stageFinance
+  const canAct = (stageSales && canSales) || (stageFinance && canFinance)
+  return (
+    <div className={open ? 'bg-slate-50/40' : ''}>
+      <button type="button" onClick={() => { onToggle(); setCorrecting(false); setComment('') }} className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-slate-50/70">
+        <ClientTile name={c.clientName} />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-medium text-slate-900">{c.clientName}</div>
+          <div className="mt-0.5 text-xs text-slate-400">{c.changes.length} change{c.changes.length === 1 ? '' : 's'} requested · by {c.raisedBy}{c.fromAdmin ? ' (Sales Admin)' : ''} · {c.raisedAt}</div>
+        </div>
+        <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${EDIT_STAGE_BADGE[c.stage]}`}>{EDIT_STAGE_LABEL[c.stage]}</span>
+        <Icon name="chevron" className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : '-rotate-90'}`} />
+      </button>
+      {open && (
+        <div className="space-y-4 border-t border-slate-100 p-5">
+          <p className="text-sm text-slate-600"><span className="font-medium text-slate-800">Reason:</span> {c.reason}</p>
+          <EditRequestChanges changes={c.changes} />
+          {c.stage === EDIT_STAGE.REJECTED && c.comment && (
+            <div className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 ring-1 ring-rose-100"><span className="font-semibold">Reviewer:</span> {c.comment}</div>
+          )}
+          {active && canAct ? (
+            correcting ? (
+              <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/50 p-4">
+                <label className="block text-xs font-medium text-slate-500">What needs to change?</label>
+                <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} placeholder="e.g. Please attach the signed addendum." className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:outline focus:outline-2 focus:outline-brand-orange/40" />
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={() => { setCorrecting(false); setComment('') }} className="rounded-lg px-3 py-2 text-xs font-medium text-slate-500 hover:bg-white">Cancel</button>
+                  <button type="button" disabled={!comment.trim()} onClick={() => { rejectEditRequest(c.id, comment.trim()); onDecided() }} className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-rose-700 disabled:opacity-40">Send back to requester</button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => { if (stageSales) approveEditAtSales(c.id); else approveEditAtFinance(c.id); onDecided() }} className="rounded-xl bg-brand-orange px-4 py-2.5 text-sm font-medium text-white shadow-soft transition-colors hover:bg-brand-orange-dark">
+                  {stageSales ? 'Approve & send to Finance' : 'Approve & apply changes'}
+                </button>
+                <button type="button" onClick={() => setCorrecting(true)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50">Request correction</button>
+              </div>
+            )
+          ) : active ? (
+            <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">Awaiting {stageSales ? 'Sales Admin' : 'Finance Admin'} review — the client record stays as it is until then.</p>
+          ) : null}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function ClientApprovals() {
   const { hasFunction, user } = useAuth()
   const canApproveConfig = hasFunction('client-configuration.approve')
@@ -493,19 +549,23 @@ export default function ClientApprovals() {
   const otherConfig = canApproveConfig ? cfgDecided : [...cfgPending, ...cfgDecided]
   const pcMine = PRICING_CHANGES.filter((c) => (c.stage === PRICING_CHANGE_STAGE.SALES && canApproveSales) || (c.stage === PRICING_CHANGE_STAGE.FINANCE && canApproveFinance))
   const pcOther = PRICING_CHANGES.filter((c) => c.stage !== PRICING_CHANGE_STAGE.WITHDRAWN && !pcMine.includes(c))
+  const erMine = EDIT_REQUESTS.filter((c) => (c.stage === EDIT_STAGE.SALES && canApproveSales) || (c.stage === EDIT_STAGE.FINANCE && canApproveFinance))
+  const erOther = EDIT_REQUESTS.filter((c) => c.stage !== EDIT_STAGE.WITHDRAWN && !erMine.includes(c))
   const rows = tab === 'mine' ? myRows : otherRows
   const filteredPending = rows.filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()))
   const filteredCorrections =
     tab === 'status' ? myOpenCorrections.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase())) : []
   const cfgShown = (tab === 'mine' ? myConfig : otherConfig).filter((c) => c.clientName.toLowerCase().includes(query.trim().toLowerCase()))
   const pcShown = (tab === 'mine' ? pcMine : pcOther).filter((c) => c.clientName.toLowerCase().includes(query.trim().toLowerCase()))
-  const statusCount = otherRows.length + myOpenCorrections.length + otherConfig.length + pcOther.length
-  const totalRowCount = (tab === 'mine' ? rows.length + myConfig.length + pcMine.length : rows.length + myOpenCorrections.length + otherConfig.length + pcOther.length)
+  const erShown = (tab === 'mine' ? erMine : erOther).filter((c) => c.clientName.toLowerCase().includes(query.trim().toLowerCase()))
+  const statusCount = otherRows.length + myOpenCorrections.length + otherConfig.length + pcOther.length + erOther.length
+  const totalRowCount = (tab === 'mine' ? rows.length + myConfig.length + pcMine.length + erMine.length : rows.length + myOpenCorrections.length + otherConfig.length + pcOther.length + erOther.length)
   const pendingItems = filteredPending.map((c) => ({ kind: 'pending', key: c.id, name: c.name, age: hoursAgo(c.submittedAt), client: c }))
   const correctionItems = filteredCorrections.map((a) => ({ kind: 'correction', key: a.id, name: a.name, age: hoursAgo(a.createdAt), a }))
   const configItems = cfgShown.map((c) => ({ kind: 'config', key: c.id, name: c.clientName, age: hoursAgo(c.raisedAt), c }))
   const pricingItems = pcShown.map((c) => ({ kind: 'pricing', key: c.id, name: c.clientName, age: hoursAgo(c.raisedAt), c }))
-  const items = sortRows([...correctionItems, ...pendingItems, ...configItems, ...pricingItems], sortMode, (i) => i.age)
+  const editItems = erShown.map((c) => ({ kind: 'edit', key: c.id, name: c.clientName, age: hoursAgo(c.raisedAt), c }))
+  const items = sortRows([...correctionItems, ...pendingItems, ...configItems, ...pricingItems, ...editItems], sortMode, (i) => i.age)
   const pageItems = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   function approveOnboardingDetails(client) {
@@ -624,6 +684,12 @@ export default function ClientApprovals() {
                   const pid = `pc-${item.c.id}`
                   return (
                     <PricingChangeRow key={pid} c={item.c} canSales={canApproveSales} canFinance={canApproveFinance} open={expandedId === pid} onToggle={() => setExpandedId(expandedId === pid ? null : pid)} onDecided={() => { setExpandedId(null); bump((n) => n + 1) }} />
+                  )
+                }
+                if (item.kind === 'edit') {
+                  const eid = `er-${item.c.id}`
+                  return (
+                    <EditRequestRow key={eid} c={item.c} canSales={canApproveSales} canFinance={canApproveFinance} open={expandedId === eid} onToggle={() => setExpandedId(expandedId === eid ? null : eid)} onDecided={() => { setExpandedId(null); bump((n) => n + 1) }} />
                   )
                 }
                 if (item.kind === 'config') {
