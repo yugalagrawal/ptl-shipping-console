@@ -25,7 +25,7 @@ import ClientEditRequestForm from '../../components/ClientEditRequestForm.jsx'
 import EditRequestChanges from '../../components/EditRequestChanges.jsx'
 import { pendingEditRequests, lastEditDecision, withdrawEditRequest, EDIT_STAGE_LABEL, EDIT_STAGE_BADGE } from '../../data/clientEditRequests.js'
 import PricingPreviewModal from '../../components/PricingPreviewModal.jsx'
-import { submitPricingChange, pendingPricingChange, lastPricingDecision, withdrawPricingChange, PRICING_CHANGE_LABEL, PRICING_CHANGE_BADGE } from '../../data/pricingChanges.js'
+import { submitPricingChange, pendingPricingChanges, lastPricingDecision, withdrawPricingChange, PRICING_CHANGE_LABEL, PRICING_CHANGE_BADGE } from '../../data/pricingChanges.js'
 import { submitConfigChange, pendingConfigChange, lastConfigDecision, withdrawConfigChange, CONFIG_CHANGE_STATUS, CONFIG_CHANGE_LABEL, CONFIG_CHANGE_BADGE } from '../../data/configChanges.js'
 
 // One field row — label on the left, its dropdown on the right. Only
@@ -541,8 +541,8 @@ function RateCardsByMode({ client, canAdd }) {
   const [dismissed, setDismissed] = useState(false)
   const [preview, setPreview] = useState(null)
   const [, bump] = useState(0)
-  const pending = pendingPricingChange(client.id)
-  const rejected = !pending && !dismissed ? lastPricingDecision(client.id) : null
+  const pendingList = pendingPricingChanges(client.id)
+  const rejected = !dismissed ? lastPricingDecision(client.id) : null
   const pricings = clientPricings(client, (code) => RATE_CARDS.find((c) => c.code === code)?.name ?? code)
   return (
     <section className={card}>
@@ -553,10 +553,8 @@ function RateCardsByMode({ client, canAdd }) {
           {canAdd && (
             <button
               type="button"
-              disabled={Boolean(pending)}
               onClick={() => setAdding(true)}
-              title={pending ? 'A new pricing is already awaiting approval' : undefined}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-orange px-3 py-1.5 text-xs font-semibold text-white shadow-soft transition-colors hover:bg-brand-orange-dark disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:hover:bg-slate-200"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-orange px-3 py-1.5 text-xs font-semibold text-white shadow-soft transition-colors hover:bg-brand-orange-dark"
             >
               <Icon name="plus" className="h-3.5 w-3.5" />
               Add new pricing
@@ -564,8 +562,8 @@ function RateCardsByMode({ client, canAdd }) {
           )}
         </div>
       </div>
-      {pending && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-violet-100 bg-violet-50/60 px-5 py-3 text-sm text-violet-900">
+      {pendingList.map((pending) => (
+        <div key={pending.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-violet-100 bg-violet-50/60 px-5 py-3 text-sm text-violet-900">
           <div>
             <span className={`mr-2 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${PRICING_CHANGE_BADGE[pending.stage]}`}>{PRICING_CHANGE_LABEL[pending.stage]}</span>
             <span className="font-semibold">{pending.pricing.name}</span> · {pending.pricing.modes.join(', ')} — it joins this client only after approval.
@@ -576,25 +574,25 @@ function RateCardsByMode({ client, canAdd }) {
             </button>
           )}
         </div>
-      )}
+      ))}
       {rejected && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rose-100 bg-rose-50 px-5 py-3 text-sm text-rose-800">
           <div><span className="font-semibold">{rejected.pricing.name} was sent back:</span> {rejected.comment}</div>
           <button type="button" onClick={() => setDismissed(true)} className="text-xs font-medium text-rose-700 hover:underline">Dismiss</button>
         </div>
       )}
-      {preview && <PricingPreviewModal client={client} pricing={preview} onClose={() => setPreview(null)} status={preview === pending?.pricing ? <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700">Pending approval</span> : null} />}
+      {preview && <PricingPreviewModal client={client} pricing={preview} onClose={() => setPreview(null)} status={pendingList.some((c) => c.pricing === preview) ? <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold text-violet-700">Pending approval</span> : null} />}
       <AddPricingFlow
         open={adding}
         onClose={() => setAdding(false)}
         client={client}
-        existingNames={pricings.map((p) => p.pricingName || p.name)}
+        existingNames={[...pricings.map((p) => p.pricingName || p.name), ...pendingList.map((c) => c.pricing.name)]}
         onSubmit={(pricing) => { submitPricingChange(client, pricing, user?.name); bump((n) => n + 1) }}
       />
       <div className="grid gap-3 p-4 sm:grid-cols-2">
         {PRICING_MODES.map((m) => {
           const list = pricings.filter((p) => p.modes.includes(m))
-          const pendingHere = pending?.pricing.modes.includes(m)
+          const pendingHere = pendingList.filter((c) => c.pricing.modes.includes(m))
           return (
             <div key={m} className={`rounded-xl p-3.5 ${list.length ? 'bg-white ring-1 ring-slate-200' : 'border border-dashed border-slate-300 bg-slate-50/60'}`}>
               <div className="flex items-center justify-between">
@@ -605,13 +603,13 @@ function RateCardsByMode({ client, canAdd }) {
                 <span className="text-xs text-slate-400">{list.length ? `${list.length} rate ${list.length === 1 ? 'card' : 'cards'}` : 'None'}</span>
               </div>
               <div className="mt-3 flex min-h-[32px] flex-wrap items-center gap-2">
-                {list.length === 0 && !pendingHere && <span className="text-xs text-slate-300">Not set up</span>}
-                {pendingHere && (
-                  <button type="button" onClick={() => setPreview(pending.pricing)} title="Preview rate card" className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-violet-300 bg-violet-50/60 px-2.5 py-1 text-xs text-violet-700 transition-colors hover:bg-violet-100">
-                    <span className="font-medium">{pending.pricing.name}</span>
+                {list.length === 0 && pendingHere.length === 0 && <span className="text-xs text-slate-300">Not set up</span>}
+                {pendingHere.map((c) => (
+                  <button key={c.id} type="button" onClick={() => setPreview(c.pricing)} title="Preview rate card" className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-violet-300 bg-violet-50/60 px-2.5 py-1 text-xs text-violet-700 transition-colors hover:bg-violet-100">
+                    <span className="font-medium">{c.pricing.name}</span>
                     <span className="text-violet-400">pending approval</span>
                   </button>
-                )}
+                ))}
                 {list.map((p) => {
                   const byRegion = Object.entries(p.intraByRegion ?? {})
                   return (

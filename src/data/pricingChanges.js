@@ -41,6 +41,7 @@ export function addPricingChange({ clientId, clientName, pricing, raisedBy, rais
 export const submitPricingChange = (client, pricing, raisedBy) => addPricingChange({ clientId: client.id, clientName: client.name, pricing, raisedBy })
 
 export const isOpenPricingStage = (st) => st === PRICING_CHANGE_STAGE.SALES || st === PRICING_CHANGE_STAGE.FINANCE
+export const pendingPricingChanges = (clientId) => PRICING_CHANGES.filter((c) => c.clientId === clientId && isOpenPricingStage(c.stage))
 export const pendingPricingChange = (clientId) => PRICING_CHANGES.find((c) => c.clientId === clientId && isOpenPricingStage(c.stage)) ?? null
 export const lastPricingDecision = (clientId) => PRICING_CHANGES.find((c) => c.clientId === clientId && c.stage === PRICING_CHANGE_STAGE.REJECTED) ?? null
 
