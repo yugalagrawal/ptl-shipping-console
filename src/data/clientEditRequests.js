@@ -6,7 +6,7 @@
 //   Sales Executive raises  → Sales Admin → Finance Admin → applied
 //   Sales Admin raises      →               Finance Admin → applied
 // Live values stay untouched until the last approval. In-memory only.
-import { ACTIVE_CLIENTS_SEED } from './clients.js'
+import { ACTIVE_CLIENTS_SEED, clientPricings } from './clients.js'
 
 export const EDIT_STAGE = {
   SALES: 'sales_review',
@@ -32,82 +32,21 @@ export const EDIT_STAGE_BADGE = {
 export const isOpenEditStage = (st) => st === EDIT_STAGE.SALES || st === EDIT_STAGE.FINANCE
 
 // ── What can be changed ──────────────────────────────────────────────────────
-// type: text | select | date | number | email | tel | bool.  `top` mirrors a value onto the client row.
-const PAYMENT_TYPES = ['Credit Customer', 'Prepaid Customer', 'Cash Customer', 'Prepaid Franchisee Commission']
-const BILLING_PERIODS = ['Immediate', 'Weekly', 'Fortnightly', 'Monthly']
-const BILL_PRINT_FORMATS = ['Format - 1', 'Format - 2', 'Format - 3']
-const ORG_TYPES = ['Company', 'Partnership', 'Proprietorship', 'LLP', 'Trust', 'Society']
-const ID_TYPES = ['GSTIN', 'TAN', 'CIN', 'Other']
-const DOC_TYPES = ['PAN Card', 'GST Certificate', 'Cancelled Cheque', 'Address Proof', 'Contract / Agreement', 'Other']
-
-export const EDIT_SECTIONS = [
-  {
-    id: 'company', label: 'Company', path: 'company', icon: 'building',
-    fields: [
-      { id: 'legalName', label: 'Legal name', top: 'name' },
-      { id: 'tradeName', label: 'Trade name' },
-      { id: 'organisationType', label: 'Organisation type', type: 'select', options: ORG_TYPES },
-      { id: 'paymentType', label: 'Payment type', type: 'select', options: PAYMENT_TYPES, top: 'paymentType' },
-      { id: 'pan', label: 'PAN' },
-      { id: 'fullAddress', label: 'Registered address', wide: true },
-      { id: 'pincode', label: 'Pincode', type: 'pin' },
-      { id: 'city', label: 'City', top: 'city' },
-      { id: 'state', label: 'State', type: 'state', top: 'state' },
-      { id: 'tanNumber', label: 'TAN' },
-      { id: 'msmeNumber', label: 'MSME / Udyam no.' },
-      { id: 'sacNumber', label: 'SAC no.' },
-      { id: 'hsnNumber', label: 'HSN no.' },
-    ],
-  },
-  {
-    id: 'contact', label: 'Contact', path: 'contact', icon: 'user',
-    fields: [
-      { id: 'pocName', label: 'POC name', type: 'person', parts: ['pocFirstName', 'pocLastName'], wide: true },
-      { id: 'pocMobile', label: 'POC mobile', type: 'tel' },
-      { id: 'pocEmail', label: 'POC email', type: 'email' },
-      { id: 'opsEmail', label: 'Operations email', type: 'email' },
-      { id: 'financeEmail', label: 'Finance email', type: 'email' },
-      { id: 'salesPerson', label: 'Sales person' },
-    ],
-  },
-  {
-    id: 'registrations', label: 'Registrations', icon: 'shield', kind: 'list',
-    // existing rows are edited field by field; new ones are added as whole rows
-    fields: [
-      { id: 'idNumber', label: 'Number' },
-      { id: 'address', label: 'Address', wide: true },
-      { id: 'pincode', label: 'Pincode', type: 'pin' },
-      { id: 'city', label: 'City' },
-      { id: 'state', label: 'State', type: 'state' },
-    ],
-  },
-  {
-    id: 'billing', label: 'Billing & contract', path: 'billing', icon: 'invoice',
-    fields: [
-      { id: 'contractStart', label: 'Contract start', type: 'date' },
-      { id: 'contractEnd', label: 'Contract end', type: 'date', top: 'contractEnd' },
-      { id: 'billingPeriod', label: 'Billing period', type: 'select', options: BILLING_PERIODS },
-      { id: 'billPrintFormat', label: 'Bill print format', type: 'select', options: BILL_PRINT_FORMATS },
-      { id: 'creditLimit', label: 'Credit limit (₹)', type: 'number' },
-      { id: 'expectedVolumeKg', label: 'Expected volume (kg)', type: 'number' },
-      { id: 'securityDepositAmount', label: 'Security deposit (₹)', type: 'number' },
-      { id: 'taxExemption', label: 'Tax exemption', type: 'bool' },
-      { id: 'fuelSurchargeExemption', label: 'Fuel surcharge exemption', type: 'bool' },
-    ],
-  },
-  { id: 'documents', label: 'KYC documents', icon: 'file', kind: 'documents' },
-  { id: 'other', label: 'Other change', icon: 'edit', kind: 'other' },
-]
-export const REGISTRATION_TYPES = ID_TYPES
-export const DOCUMENT_TYPES = DOC_TYPES
-
-// ── Reading current values ───────────────────────────────────────────────────
-export const activeClientById = (id) => ACTIVE_CLIENTS_SEED.find((c) => c.id === id) ?? null
-export const currentValue = (client, section, field) => {
-  const d = client?.details?.[section.path] ?? {}
-  if (field.type === 'person') return [d.pocFirstName, d.pocLastName].filter(Boolean).join(' ') || d.pocName || ''
-  return d[field.id] ?? ''
+// The sections are the six onboarding steps (+ a free-text "Other change").
+export const SECTION_LABEL = {
+  company: 'Company Info',
+  contact: 'Contact Info',
+  registrations: 'GSTIN Info',
+  billing: 'Billing Info',
+  pricing: 'Pricing',
+  documents: 'KYC',
+  other: 'Other change',
 }
+const PATH = { company: 'company', contact: 'contact', billing: 'billing' }
+// Values mirrored onto the client row the lists read from.
+const TOP = { legalName: 'name', paymentType: 'paymentType', city: 'city', state: 'state', contractEnd: 'contractEnd' }
+
+export const activeClientById = (id) => ACTIVE_CLIENTS_SEED.find((c) => c.id === id) ?? null
 export const fmtValue = (v) => (v === true ? 'Yes' : v === false ? 'No' : v === '' || v == null ? '—' : String(v))
 
 // ── Requests ─────────────────────────────────────────────────────────────────
@@ -156,47 +95,59 @@ export function withdrawEditRequest(id) {
 function applyChanges(client, changes) {
   const details = client.details ?? (client.details = {})
   for (const ch of changes) {
-    const section = EDIT_SECTIONS.find((s) => s.id === ch.section)
     if (ch.kind === 'other') continue // a note for the team; nothing to write
     if (ch.section === 'registrations') {
       const ids = details.identifications ?? (details.identifications = [])
-      if (ch.kind === 'add') ids.push({ id: Date.now() + ids.length, ...ch.to })
-      else { const r = ids.find((x) => x.id === ch.rowId); if (r) r[ch.fieldId] = ch.to }
-      continue
-    }
-    if (ch.section === 'documents') {
+      if (ch.kind === 'add') ids.push({ ...ch.to, document: ch.to.document ?? null, id: Date.now() + ids.length })
+      else { const r = ids.find((x) => x.id === ch.rowId); if (r) r[ch.fieldId] = ch.fieldId === 'document' ? { name: ch.to } : ch.to }
+    } else if (ch.section === 'documents') {
       const docs = details.documents ?? (details.documents = [])
-      docs.push({ id: Date.now() + docs.length, type: ch.to.type, file: { name: ch.to.fileName } })
-      continue
+      const file = { name: ch.to.fileName }
+      const existing = docs.find((d) => d.type === ch.to.type)
+      if (existing) existing.file = file
+      else docs.push({ id: Date.now() + docs.length, type: ch.to.type, file })
+    } else if (ch.section === 'pricing') {
+      const current = clientPricings(client).map(({ ...p }) => p)
+      client.pricingProfile = { ...(client.pricingProfile ?? {}), pricings: [...current, { ...ch.to, isDefault: false }] }
+    } else if (ch.section === 'billing' && ch.kind === 'add') {
+      const docs = (details.billing ??= {}).billingDocuments ?? (details.billing.billingDocuments = [])
+      const row = docs.find((d) => d.type === ch.to.type) ?? (docs.push({ id: Date.now(), type: ch.to.type, files: [] }), docs[docs.length - 1])
+      row.files = [...(row.files ?? []), { name: ch.to.fileName }]
+    } else if (PATH[ch.section]) {
+      const bucket = details[PATH[ch.section]] ?? (details[PATH[ch.section]] = {})
+      if (ch.fieldId === 'pocName') {
+        const [first, ...rest] = String(ch.to).split(' ')
+        bucket.pocFirstName = first
+        bucket.pocLastName = rest.join(' ')
+        bucket.pocName = ch.to
+      } else if (ch.fieldId.startsWith('cft:')) {
+        const type = ch.fieldId.slice(4)
+        const rows = bucket.cftConversions ?? (bucket.cftConversions = [])
+        const row = rows.find((r) => r.type === type)
+        if (row) row.conversion = ch.to
+        else rows.push({ id: rows.length + 1, type, conversion: ch.to })
+      } else bucket[ch.fieldId] = ch.fieldId === 'panDocument' ? { name: ch.to } : ch.to
+      if (TOP[ch.fieldId]) client[TOP[ch.fieldId]] = ch.to
     }
-    const bucket = details[section.path] ?? (details[section.path] = {})
-    const field = section.fields.find((f) => f.id === ch.fieldId)
-    if (field?.type === 'person') {
-      const [first, ...rest] = String(ch.to).split(' ')
-      bucket.pocFirstName = first
-      bucket.pocLastName = rest.join(' ')
-      bucket.pocName = ch.to
-    } else bucket[ch.fieldId] = ch.to
-    if (field?.top) client[field.top] = ch.to
   }
 }
 
 // ── Examples ─────────────────────────────────────────────────────────────────
-const upd = (section, fieldId, label, from, to) => ({ id: `${section}-${fieldId}`, section, sectionLabel: EDIT_SECTIONS.find((s) => s.id === section).label, kind: 'update', fieldId, label, from, to })
+const upd = (section, fieldId, label, from, to) => ({ id: `${section}-${fieldId}`, section, sectionLabel: SECTION_LABEL[section], kind: 'update', fieldId, label, from, to })
 addEditRequest({
   clientId: 'nykaa', clientName: 'Nykaa', raisedBy: 'Sonal Kapoor', raisedAt: '2 hours ago',
   reason: 'Finance team has moved; invoices should go to the new mailbox. Contract also renewed for a year.',
   changes: [
-    upd('contact', 'financeEmail', 'Finance email', 'finance@nykaa.com', 'accounts.payable@nykaa.com'),
-    upd('billing', 'contractEnd', 'Contract end', '2027-01-01', '2028-01-01'),
+    upd('contact', 'financeEmail', 'Finance Email', 'finance@nykaa.com', 'accounts.payable@nykaa.com'),
+    upd('billing', 'contractEnd', 'Contract duration (end)', '2027-01-01', '2028-01-01'),
   ],
 })
 addEditRequest({
   clientId: 'oriflame', clientName: 'Oriflame', raisedBy: 'Priya Sharma', raisedAt: '5 hours ago', fromAdmin: true,
   reason: 'New warehouse GST registration in Bengaluru; credit limit raised after Q3 review.',
   changes: [
-    { id: 'reg-new-1', section: 'registrations', sectionLabel: 'Registrations', kind: 'add', label: 'New GSTIN · Bengaluru', from: '', to: { idType: 'GSTIN', idNumber: '29AAACO1234F1Z5', address: 'Whitefield warehouse', pincode: '560066', city: 'Bengaluru', state: 'Karnataka' } },
-    upd('billing', 'creditLimit', 'Credit limit (₹)', '500000', '800000'),
+    { id: 'reg-new-1', section: 'registrations', sectionLabel: SECTION_LABEL.registrations, kind: 'add', text: 'GSTIN 29AAACO1234F1Z5 · Whitefield warehouse, Bengaluru, Karnataka, 560066', label: 'New GSTIN · Bengaluru', from: '', to: { idType: 'GSTIN', idNumber: '29AAACO1234F1Z5', address: 'Whitefield warehouse', pincode: '560066', city: 'Bengaluru', state: 'Karnataka' } },
+    upd('billing', 'creditLimit', 'Maximum credit limit (₹)', '500000', '800000'),
   ],
 })
 addEditRequest({

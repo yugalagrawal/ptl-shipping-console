@@ -10,6 +10,7 @@ const KIND = {
 
 function Value({ ch }) {
   if (ch.kind === 'other') return <span className="whitespace-pre-line text-slate-800">{ch.to}</span>
+  if (ch.kind === 'add' && ch.text) return <span className="text-slate-800">{ch.text}</span>
   if (ch.kind === 'add' && ch.section === 'registrations') {
     const t = ch.to
     return <span className="text-slate-800">{t.idType} {t.idNumber} · {[t.address, t.city, t.state, t.pincode].filter(Boolean).join(', ')}</span>

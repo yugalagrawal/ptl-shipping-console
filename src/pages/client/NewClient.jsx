@@ -4,9 +4,9 @@ import Icon from '../../components/Icon.jsx'
 import { btnPrimary, btnSecondary } from '../../components/ui.js'
 
 const card = 'rounded-2xl bg-white shadow-soft ring-1 ring-slate-200/70'
-const LABEL = 'mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600'
-const INPUT = 'w-full rounded-xl border bg-white px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 transition-colors focus:outline focus:outline-2 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400'
-const INPUT_OK = 'border-slate-200 focus:border-brand-orange focus:outline-brand-orange/20'
+export const LABEL = 'mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600'
+export const INPUT = 'w-full rounded-xl border bg-white px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 transition-colors focus:outline focus:outline-2 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400'
+export const INPUT_OK = 'border-slate-200 focus:border-brand-orange focus:outline-brand-orange/20'
 const INPUT_ERR = 'border-rose-300 focus:outline-rose-200'
 
 import RegionPincodeMappingModal from '../../components/RegionPincodeMappingModal.jsx'
@@ -123,26 +123,26 @@ const STEPS = [
   { key: 'kyc', label: 'KYC', icon: 'mis' },
 ]
 
-const PAYMENT_TYPES = ['Credit Customer', 'Prepaid Customer', 'Cash Customer', 'Prepaid Franchisee Commission']
+export const PAYMENT_TYPES = ['Credit Customer', 'Prepaid Customer', 'Cash Customer', 'Prepaid Franchisee Commission']
 // Business-classification of the customer — separate from organisationType
 // (auto-derived from the PAN's 4th character just above) since a client can
 // be, say, a Retail business that's also a Private company; this is picked
 // by hand, not derived.
-const CUSTOMER_TYPES = ['AIC', 'MSME', 'RETAIL', 'CAGENT', 'GOVT']
+export const CUSTOMER_TYPES = ['AIC', 'MSME', 'RETAIL', 'CAGENT', 'GOVT']
 const PHONE_CODES = ['🇮🇳 +91']
 const STATES_COUNTRY = ['India']
-const BILLING_PERIODS = ['Immediate', 'Weekly', 'Fortnightly', 'Monthly']
-const BILL_PRINT_FORMATS = ['Format - 1', 'Format - 2', 'Format - 3']
-const DEFAULT_BILL_PRINT_FORMAT = BILL_PRINT_FORMATS[0]
+export const BILLING_PERIODS = ['Immediate', 'Weekly', 'Fortnightly', 'Monthly']
+export const BILL_PRINT_FORMATS = ['Format - 1', 'Format - 2', 'Format - 3']
+export const DEFAULT_BILL_PRINT_FORMAT = BILL_PRINT_FORMATS[0]
 // Matches the legacy Softpal KYC document-type list (ground truth from
 // screenshots) rather than the earlier ad-hoc set.
-const DOCUMENT_TYPES = ['AADHAR Card (Back)', 'AADHAR Card (Front)', 'EIC Certificate', 'GST Certificate', 'MSME Certificate', 'PAN Card', 'Post Dated Check', 'Signed Contract']
+export const DOCUMENT_TYPES = ['AADHAR Card (Back)', 'AADHAR Card (Front)', 'EIC Certificate', 'GST Certificate', 'MSME Certificate', 'PAN Card', 'Post Dated Check', 'Signed Contract']
 // Four buckets, each takes any number of files.
-const BILLING_DOCUMENT_TYPES = ['Agreement / Contract', 'Payment Terms / Rate Card', 'Communications', 'Others']
+export const BILLING_DOCUMENT_TYPES = ['Agreement / Contract', 'Payment Terms / Rate Card', 'Communications', 'Others']
 const DEFAULT_CREDIT_LIMIT = '500000'
-const DEFAULT_CFT_FACTOR = '5.5'
-const VOLUME_UNITS = ['Kg', 'CFT']
-const DEPOSIT_PAYMENT_TYPES = ['Cheque', 'NEFT/RTGS', 'UPI', 'Cash', 'Demand Draft']
+export const DEFAULT_CFT_FACTOR = '5.5'
+export const VOLUME_UNITS = ['Kg', 'CFT']
+export const DEPOSIT_PAYMENT_TYPES = ['Cheque', 'NEFT/RTGS', 'UPI', 'Cash', 'Demand Draft']
 // All optional — a blank mode is saved with the safe factor (DEFAULT_CFT_FACTOR).
 const CFT_CONVERSION_TYPES = ['Surface', 'Air', 'Rail', 'Water/Other']
 
@@ -244,7 +244,7 @@ function organisationTypeFromPan(pan) {
 // registration and need typing. STATE_TO_GST_CODE lives in data/geo.js,
 // shared with Partner Onboarding's own GSTIN Info step.
 
-const PAYMENT_TYPE_CODE = {
+export const PAYMENT_TYPE_CODE = {
   'Credit Customer': 'CR',
   'Prepaid Customer': 'PC',
   'Cash Customer': 'CA',
@@ -277,7 +277,7 @@ function deriveCustomerCode({ groupName, legalName, paymentType }) {
 // follows it. Deterministic per PAN so the same input always shows the same name.
 const PAN_FORMAT = /^[A-Z]{5}[0-9]{4}[A-Z]$/
 // GSTIN: 2-digit state code + 10-char PAN + entity code (1-9 / A-Z) + literal 'Z' + 1 check character.
-const GSTIN_FORMAT = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/
+export const GSTIN_FORMAT = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/
 const DUMMY_NAMES = {
   P: ['MOHD AZAD', 'RAJESH KUMAR SHARMA', 'PRIYA SINGH', 'ANITA DESAI', 'VIKRAM NAIR'],
   C: ['ACME FOODS PRIVATE LIMITED', 'BRIGHT LOGISTICS PRIVATE LIMITED', 'NORTHSTAR RETAIL PRIVATE LIMITED'],
@@ -314,7 +314,7 @@ function tierFromVolume({ volumeKg }) {
   return 'Bronze'
 }
 
-function Field({ label, required, labelInfo, badge, hint, error, locked, className = '', ...props }) {
+export function Field({ label, required, labelInfo, badge, hint, error, locked, className = '', ...props }) {
   return (
     <label className={`block ${className}`}>
       <span className={LABEL}>
@@ -333,7 +333,7 @@ function Field({ label, required, labelInfo, badge, hint, error, locked, classNa
   )
 }
 
-function SelectField({ label, labelInfo, hint, value, onChange, options, required, disabled, placeholder, renderOption, className = '' }) {
+export function SelectField({ label, labelInfo, hint, value, onChange, options, required, disabled, placeholder, renderOption, className = '' }) {
   return (
     <label className={`block ${className}`}>
       <span className={LABEL}>
@@ -367,7 +367,7 @@ function SelectField({ label, labelInfo, hint, value, onChange, options, require
 }
 
 // Dropdown whose default option carries a "Default" tag (native <select> can't).
-function DefaultFlagSelect({ label, required, value, options, defaultValue, onChange, className = '' }) {
+export function DefaultFlagSelect({ label, required, value, options, defaultValue, onChange, className = '' }) {
   const [open, setOpen] = useState(false)
   const tag = <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">Default</span>
   return (
@@ -405,7 +405,7 @@ function DefaultFlagSelect({ label, required, value, options, defaultValue, onCh
   )
 }
 
-function Toggle({ label, checked, onChange, disabled }) {
+export function Toggle({ label, checked, onChange, disabled }) {
   return (
     <label className={`flex items-center gap-2.5 text-sm ${disabled ? 'text-slate-500' : 'text-slate-600'}`}>
       <button
@@ -471,7 +471,7 @@ function Typeahead({ hintTitle, code, label, required, labelInfo, boldLabel, val
 
 // One KYC document card: status tick, name, file name and a small preview of
 // the uploaded file. Locked cards (uploaded on an earlier step) fade Remove.
-function KycDocCard({ label, note, file, locked, onUpload }) {
+export function KycDocCard({ label, note, file, locked, onUpload }) {
   const [url, setUrl] = useState(null)
   useEffect(() => {
     if (!(file instanceof Blob)) return undefined
@@ -521,7 +521,7 @@ function KycDocCard({ label, note, file, locked, onUpload }) {
   )
 }
 
-function Section({ title, subtitle, children }) {
+export function Section({ title, subtitle, children }) {
   return (
     <div className={card}>
       {title && (
@@ -574,7 +574,7 @@ function Stepper({ step, onJump }) {
 // pincode only drives City here, and its looked-up state is cross-checked
 // against the GSTIN's state to catch a mismatched/wrong-state address.
 // Dashed "click to upload" tile shared by the PAN and GSTIN document pickers.
-function UploadTile({ file, onFile, text = 'Click to upload or drag a file', className = '' }) {
+export function UploadTile({ file, onFile, text = 'Click to upload or drag a file', className = '' }) {
   return (
     <label
       className={`flex h-[38px] cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3.5 text-xs text-slate-500 transition-colors hover:border-brand-orange/50 hover:bg-orange-50/30 ${className}`}
@@ -586,7 +586,7 @@ function UploadTile({ file, onFile, text = 'Click to upload or drag a file', cla
   )
 }
 
-function IdentificationRow({ row, index, onUpdate, onRemove, removable, companyPan, highlight }) {
+export function IdentificationRow({ row, index, onUpdate, onRemove, removable, companyPan, highlight }) {
   const rowRef = useRef(null)
   useEffect(() => {
     if (!highlight) return
