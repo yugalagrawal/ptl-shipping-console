@@ -1,19 +1,28 @@
-import Icon from '../components/Icon.jsx'
+import { useState } from 'react'
+import { Seg } from './birdview/ui.jsx'
+import BusinessTab from './birdview/BusinessTab.jsx'
+import OpsTab from './birdview/OpsTab.jsx'
+
+const TABS = [['business', 'Business Dashboard'], ['ops', 'Operations Dashboard']]
 
 export default function Dashboard() {
+  const [tab, setTab] = useState(() => {
+    try { return sessionStorage.getItem('birdview-tab') || 'business' } catch { return 'business' }
+  })
+  const pick = (k) => {
+    setTab(k)
+    try { sessionStorage.setItem('birdview-tab', k) } catch { /* ignore */ }
+  }
   return (
-    <div className="mx-auto flex min-h-[70vh] max-w-6xl items-center justify-center">
-      <div className="w-full max-w-md rounded-2xl bg-white px-8 py-12 text-center shadow-soft ring-1 ring-slate-200/70">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-brand-orange">
-          <Icon name="dashboard" className="h-7 w-7" />
-        </span>
-        <h1 className="mt-5 text-xl font-semibold tracking-tight text-slate-900">This is User's Birdview (Landing Page)</h1>
-        <p className="mt-2 text-sm text-slate-500">Coming soon. For now, My Profile is the landing page for all users.</p>
-        <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-          <span className="h-1.5 w-1.5 rounded-full bg-brand-orange" />
-          Coming soon
-        </span>
+    <div className="mx-auto max-w-[1500px] space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Birdview</h1>
+          <p className="mt-0.5 text-xs text-slate-500">The business and the network on one page, from revenue to profit and from pickup to delivery.</p>
+        </div>
+        <Seg value={tab} onChange={pick} options={TABS} size="lg" />
       </div>
+      {tab === 'business' ? <BusinessTab /> : <OpsTab />}
     </div>
   )
 }

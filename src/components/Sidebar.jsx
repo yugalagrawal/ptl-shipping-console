@@ -45,12 +45,15 @@ export default function Sidebar() {
 
   const visibleSystemInfo = can(SYSTEM_INFO_MODULE.key) ? SYSTEM_INFO_MODULE : null
 
-  // Ready (ticked) modules together first, then Birdview, then everything else.
+  // Ready (ticked) modules together first, then the rest, with Birdview placed right after Trip Module.
   const allModules = [...visibleModules, ...(visibleAdminModule ? [visibleAdminModule] : []), ...(visibleSystemInfo ? [visibleSystemInfo] : [])]
+  const rest = allModules.filter((m) => m.key !== 'dashboard' && !READY_MODULES.includes(m.key))
+  const birdview = allModules.filter((m) => m.key === 'dashboard')
+  const tripAt = rest.findIndex((m) => m.key === 'trip-management')
+  const restOrdered = tripAt >= 0 ? [...rest.slice(0, tripAt + 1), ...birdview, ...rest.slice(tripAt + 1)] : [...birdview, ...rest]
   const orderedModules = [
     ...READY_MODULES.map((k) => allModules.find((m) => m.key === k)).filter(Boolean),
-    ...allModules.filter((m) => m.key === 'dashboard'),
-    ...allModules.filter((m) => m.key !== 'dashboard' && !READY_MODULES.includes(m.key)),
+    ...restOrdered,
   ]
 
   return (
