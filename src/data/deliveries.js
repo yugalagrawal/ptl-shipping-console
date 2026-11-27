@@ -244,6 +244,78 @@ let exIdx = 0
   }
 })
 
+// Older runs, so the POD page has PODs that are several days old (aging buckets, submitted to client).
+const drs195 = run('mh-whitefield-depot', 'DRS-195', [[D.DELIVERED], [D.DELIVERED], [D.DELIVERED], [D.DELIVERED]])
+const drs190 = run('mh-andheri-depot', 'DRS-190', [[D.DELIVERED], [D.DELIVERED], [D.DELIVERED], [D.DELIVERED], [D.DELIVERED]])
+;[[drs195, 2], [drs190, 4]].forEach(([parcels, days]) => parcels.forEach((p, i) => {
+  p.scheduledDate = dateStr(-days)
+  p.pod = {
+    mode: POD_MODES[(i + days) % POD_MODES.length], at: ago(days * 24 - (i % 4)), receiver: p.consignee.contact || p.consignee.name,
+    relation: i % 3 === 0 ? 'Security / reception' : 'Self', geoOk: true, status: 'captured',
+  }
+  if (p.pod.mode === 'ePOD (OTP)') p.pod.otp = String(2000 + ((i * 517) % 7999))
+}))
+
+// ---------- POD lifecycle ----------
+// Delivered parcel → POD missing (captain has not uploaded) → pending sync → received → accepted/rejected → submitted to client.
+export const POD_REJECT_REASONS = ['Signature not clear', 'Photo blurred or parcel not visible', 'Receiver name missing', 'Wrong consignee stamp', 'Location far from address']
+export const POD_SUBMIT_MODES = ['Courier', 'Email', 'Client portal']
+const deliveredParcels = PARCELS_SEED.filter((p) => p.status === D.DELIVERED)
+deliveredParcels.forEach((p, k) => {
+  p.deliveredAt = p.pod.at
+  if (k % 7 === 2) { p.pod = null; return }
+  p.pod.codCollected = p.cod ? (k % 13 === 5 ? p.cod - 240 : p.cod) : 0
+  p.pod.review = 'unreviewed'
+  if (p.pod.status === 'pending') return
+  const ageDays = Math.floor((NOW - p.pod.at) / DAY)
+  if (k % 11 === 4) {
+    p.pod.review = 'rejected'
+    p.pod.rejection = { reason: POD_REJECT_REASONS[k % POD_REJECT_REASONS.length], by: 'Finance Ops', at: p.pod.at + 3 * HOUR }
+  } else if (ageDays >= 2 || (ageDays >= 1 && k % 2 === 0)) {
+    p.pod.review = 'accepted'
+    p.pod.reviewedAt = p.pod.at + 4 * HOUR
+    if (ageDays >= 2) p.pod.submission = { mode: POD_SUBMIT_MODES[k % 3], ref: `SUB-${4100 + k}`, at: p.pod.at + 30 * HOUR }
+  }
+})
+// Make sure the oldest runs show the aging buckets: missing and pending sync at 4 days, missing at 2 days.
+drs190[0].pod = null
+drs190[1].pod = { ...drs190[1].pod, status: 'pending', geoOk: false, review: 'unreviewed', codCollected: 0, submission: undefined, rejection: undefined }
+drs195[0].pod = null
+
+export const podStage = (p) => {
+  if (!p.pod) return 'missing'
+  if (p.pod.status === 'pending') return 'sync'
+  if (p.pod.review === 'rejected') return 'rejected'
+  if (p.pod.submission) return 'submitted'
+  return p.pod.review === 'accepted' ? 'accepted' : 'received'
+}
+export const POD_STAGE_LABEL = { missing: 'POD not uploaded', sync: 'Pending sync', received: 'Received · to review', accepted: 'Accepted', rejected: 'Rejected', submitted: 'Submitted to client' }
+export const POD_STAGE_BADGE = {
+  missing: 'bg-red-50 text-red-700', sync: 'bg-amber-50 text-amber-700', received: 'bg-sky-50 text-sky-700',
+  accepted: 'bg-emerald-50 text-emerald-700', rejected: 'bg-rose-50 text-rose-700', submitted: 'bg-slate-100 text-slate-600',
+}
+export const podAgeDays = (p) => Math.floor((Date.now() - p.deliveredAt) / DAY)
+export const codShort = (p) => (p.pod && p.cod ? Math.max(0, p.cod - (p.pod.codCollected ?? p.cod)) : 0)
+
+const byId = (id) => PARCELS_SEED.find((x) => x.id === id)
+export function reviewPod(parcelIds, decision, reason = '') {
+  parcelIds.forEach((id) => {
+    const p = byId(id)
+    if (!p?.pod) return
+    if (decision === 'accept') { p.pod.review = 'accepted'; p.pod.reviewedAt = Date.now(); delete p.pod.rejection }
+    else { p.pod.review = 'rejected'; p.pod.rejection = { reason, by: 'Finance Ops', at: Date.now() } }
+  })
+}
+export function submitPods(parcelIds, { mode, ref }) {
+  parcelIds.forEach((id) => {
+    const p = byId(id)
+    if (p?.pod && p.pod.review === 'accepted') p.pod.submission = { mode, ref, at: Date.now() }
+  })
+}
+export function chasePod(parcelIds) {
+  parcelIds.forEach((id) => { const p = byId(id); if (p) p.podChasedAt = Date.now() })
+}
+
 // ---------- DRS (Delivery Run Sheet) ----------
 export const DRS_STATUS = { GENERATED: 'generated', IN_PROGRESS: 'in_progress', COMPLETED: 'completed' }
 
@@ -266,6 +338,8 @@ export const DRS_SEED = [
   mkDrs('DRS-201', 'Andheri Depot', 'DV-02', drs201, DRS_STATUS.IN_PROGRESS, 5),
   mkDrs('DRS-200', 'Andheri Depot', 'DV-01', drs200, DRS_STATUS.COMPLETED, 26),
   mkDrs('DRS-199', 'Whitefield Depot', 'DV-04', drs199, DRS_STATUS.COMPLETED, 27),
+  mkDrs('DRS-195', 'Whitefield Depot', 'DV-04', drs195, DRS_STATUS.COMPLETED, 52),
+  mkDrs('DRS-190', 'Andheri Depot', 'DV-01', drs190, DRS_STATUS.COMPLETED, 100),
 ]
 
 let drsSeq = 205
@@ -356,7 +430,7 @@ export function generateDrs({ hubName, vehicleId, parcelIds }) {
   return drs
 }
 
-// ---------- Actions on a parcel (dashboard drawer / Create Delivery Request) ----------
+// ---------- Actions on a parcel (dashboard drawer / Create Delivery Order) ----------
 const parcelById = (id) => PARCELS_SEED.find((p) => p.id === id)
 
 // Ops re-attempts an exception: back to the Ready-for-delivery pool on a new date.
@@ -380,7 +454,7 @@ export function returnParcelToOrigin(parcelId) {
   return p
 }
 
-// Create Delivery Request — books / changes the last-mile delivery plan of a parcel that is at a hub.
+// Create Delivery Order — books / changes the last-mile delivery plan of a parcel that is at a hub.
 export function saveDeliveryRequest(parcelId, { type, scheduledDate, scheduledTime, consignee, cod, instructions }) {
   const p = parcelById(parcelId)
   if (!p) return null

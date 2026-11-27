@@ -195,7 +195,7 @@ const RAW_TASKS = [
   { id: 'prs', label: 'PRS (Pickup Run Sheet)', module: 'Pickup Module', levels: { 'Read Only': 'prs.view' } },
   { id: 'quick-onboarding', label: 'Quick Onboarding', module: 'Pickup Module', levels: { 'Read Only': 'quick-onboarding.view', 'Create': 'quick-onboarding.manage' } },
   { id: 'delivery-dashboard', label: 'Delivery Dashboard', module: 'Delivery Module', levels: { 'Read Only': 'delivery-dashboard.view' } },
-  { id: 'create-delivery', label: 'Create Delivery Request', module: 'Delivery Module', levels: { 'Read Only': 'create-delivery.view', 'Create': 'create-delivery.manage' } },
+  { id: 'create-delivery', label: 'Create Delivery Order', module: 'Delivery Module', levels: { 'Read Only': 'create-delivery.view', 'Create': 'create-delivery.manage' } },
   { id: 'drs', label: 'DRS (Delivery Run Sheet)', module: 'Delivery Module', levels: { 'Read Only': 'drs.view' } },
   { id: 'pod', label: 'POD (Proof of Delivery)', module: 'Delivery Module', levels: { 'Read Only': 'pod.view' } },
 

@@ -158,6 +158,15 @@ export default function DeliveryDrawer({ parcel, onClose, onChanged }) {
           </Section>
         )}
 
+        {parcel.status === DELIVERY_STATUS.DELIVERED && !parcel.pod && (
+          <Section title="Proof of delivery">
+            <p className="text-sm text-red-600">Delivered, but the captain has not uploaded a POD yet.</p>
+            <Link to={`/delivery-module/pod?docket=${parcel.id}`} className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-brand-orange-dark hover:underline">
+              Open in POD <Icon name="chevron" className="h-3.5 w-3.5 -rotate-90" />
+            </Link>
+          </Section>
+        )}
+
         {isException && (
           <Section title="What next?">
             <div className="space-y-3">
