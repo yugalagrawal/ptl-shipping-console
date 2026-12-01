@@ -302,7 +302,8 @@ export const ROLE_DEFAULTS = {
 
   // Operations — each role is one module (every level on every task), plus My
   // Profile which every login gets. Shift = Pickup Module, Supply = Partner Module.
-  'Shift Executive': moduleIds('Pickup Module'),
+  // Hub Staff also runs the mini hub: Docket Module (every task) + Warehouse Ops (read only).
+  'Hub Staff': [...moduleIds('Pickup Module'), ...moduleIds('Docket Module'), 'warehouse-hub-ops.view'],
   'Shift Admin': moduleIds('Pickup Module'),
   'Supply Executive': moduleIds('Partner Module'),
   'Supply Admin': moduleIds('Partner Module'),
@@ -331,7 +332,7 @@ export const ROLE_DEPARTMENT = {
   'Sales Executive': 'Sales',
   'Sales Admin': 'Sales',
   'Finance Admin': 'Finance',
-  'Shift Executive': 'Operations',
+  'Hub Staff': 'Operations',
   'Shift Admin': 'Operations',
   'Supply Executive': 'Operations',
   'Supply Admin': 'Operations',
