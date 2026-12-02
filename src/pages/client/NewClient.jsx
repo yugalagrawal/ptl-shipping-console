@@ -141,6 +141,14 @@ export const DOCUMENT_TYPES = ['AADHAR Card (Back)', 'AADHAR Card (Front)', 'EIC
 export const BILLING_DOCUMENT_TYPES = ['Agreement / Contract', 'Payment Terms / Rate Card', 'Communications', 'Others']
 const DEFAULT_CREDIT_LIMIT = '500000'
 export const DEFAULT_CFT_FACTOR = '5.5'
+export const CM3_PER_CFT = 28316.85
+export const DEFAULT_DIVISOR = Math.round(CM3_PER_CFT / 5.5)
+// kg per CFT <-> divisor (cm3 per kg). Contracts quote either one.
+export function cftConversionToKg(row) {
+  const v = Number(row.conversion)
+  if (!v) return null
+  return row.unit === 'divisor' ? CM3_PER_CFT / v : v
+}
 export const VOLUME_UNITS = ['Kg', 'CFT']
 export const DEPOSIT_PAYMENT_TYPES = ['Cheque', 'NEFT/RTGS', 'UPI', 'Cash', 'Demand Draft']
 // All optional — a blank mode is saved with the safe factor (DEFAULT_CFT_FACTOR).
@@ -902,7 +910,7 @@ export default function NewClient() {
   // (Air, Surface) often use different volumetric conversion factors for the
   // same client, so this is a list rather than a single value.
   const [cftConversions, setCftConversions] = useState(
-    CFT_CONVERSION_TYPES.map((type) => ({ id: cftRowSeq++, type, conversion: '' })),
+    CFT_CONVERSION_TYPES.map((type) => ({ id: cftRowSeq++, type, conversion: '', unit: 'cft' })),
   )
 
   // KYC (repeatable)
@@ -1213,6 +1221,10 @@ export default function NewClient() {
     const next = field === 'conversion' && value !== '' ? String(Math.max(0, Number(value) || 0)) : value
     setCftConversions((rows) => rows.map((r) => (r.id === id ? { ...r, [field]: next } : r)))
   }
+  // Switching the unit clears the typed value (the two scales are not comparable).
+  function setCftUnit(unit) {
+    setCftConversions((rows) => rows.map((r) => (r.unit !== unit ? { ...r, unit, conversion: '' } : r)))
+  }
 
   function handleBillingStateChange(v) {
     setBillingState(v)
@@ -1256,7 +1268,10 @@ export default function NewClient() {
           securityDeposit, securityDepositAmount, securityDepositPaid, depositPaymentDate, depositPaymentType, depositReferenceNo,
           taxExemption, fuelSurchargeExemption, expectedVolumeKg: effectiveVolume, volumeUnit,
           copyRatesEnabled, copyRatesFrom, billingDocuments,
-          cftConversions: cftConversions.map((r) => ({ ...r, conversion: String(r.conversion).trim() === '' ? DEFAULT_CFT_FACTOR : r.conversion })),
+          cftConversions: cftConversions.map((r) => {
+            const kg = cftConversionToKg(r)
+            return { ...r, conversion: kg == null ? DEFAULT_CFT_FACTOR : String(Math.round(kg * 100) / 100), divisor: r.unit === 'divisor' && r.conversion ? r.conversion : null }
+          }),
         },
         documents: allDocuments,
       }
@@ -1768,29 +1783,42 @@ export default function NewClient() {
           </div>
 
           <div className="sm:col-span-2 lg:col-span-4">
-            <span className={LABEL}>Volumetric conversion factor</span>
+            <div className="flex items-center justify-between gap-3">
+              <span className={LABEL}>Volumetric conversion factor</span>
+              <span className="mb-1.5 inline-flex shrink-0 rounded-lg bg-slate-200/70 p-0.5 text-xs font-medium">
+                {[['cft', 'CFT Factor'], ['divisor', 'Divisor Factor']].map(([u, l]) => (
+                  <button key={u} type="button" onClick={() => setCftUnit(u)} className={`rounded-md px-3 py-1 ${cftConversions[0].unit === u ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'}`}>{l}</button>
+                ))}
+              </span>
+            </div>
             <p className="-mt-1 mb-2.5 text-xs text-slate-400">
               Converts volumetric weight in CFT to chargeable weight in Kg. Default {DEFAULT_CFT_FACTOR} is used if the client doesn't specify or it's left blank.
             </p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {cftConversions.map((row) => (
-                <label key={row.id} className="block rounded-2xl border border-slate-200/80 bg-slate-50/40 p-3 transition-colors focus-within:border-brand-orange/50 focus-within:bg-white">
-                  <span className="text-xs font-semibold text-slate-600">{row.type}</span>
-                  <span className="mt-2 flex items-center gap-2">
-                    <span className="shrink-0 text-xs text-slate-400">1 CFT =</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      value={row.conversion}
-                      onChange={(e) => updateCftConversion(row.id, 'conversion', e.target.value)}
-                      placeholder={DEFAULT_CFT_FACTOR}
-                      className={`${INPUT} ${INPUT_OK} !w-full min-w-0 !px-2.5 !py-1.5`}
-                    />
-                    <span className="shrink-0 text-xs text-slate-400">Kg</span>
-                  </span>
-                </label>
-              ))}
+              {cftConversions.map((row) => {
+                const isDiv = row.unit === 'divisor'
+                const kg = cftConversionToKg(row)
+                const hint = isDiv && kg != null ? `≈ ${Math.round(kg * 100) / 100} Kg per CFT` : null
+                return (
+                  <div key={row.id} className="block rounded-2xl border border-slate-200/80 bg-slate-50/40 p-3 transition-colors focus-within:border-brand-orange/50 focus-within:bg-white">
+                    <span className="text-xs font-semibold text-slate-600">{row.type}</span>
+                    <span className="mt-2 flex items-center gap-2">
+                      <span className="shrink-0 text-xs text-slate-400">{isDiv ? 'Divisor' : '1 CFT ='}</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step={isDiv ? '1' : '0.1'}
+                        value={row.conversion}
+                        onChange={(e) => updateCftConversion(row.id, 'conversion', e.target.value)}
+                        placeholder={isDiv ? String(DEFAULT_DIVISOR) : DEFAULT_CFT_FACTOR}
+                        className={`${INPUT} ${INPUT_OK} !w-full min-w-0 !px-2.5 !py-1.5`}
+                      />
+                      <span className="shrink-0 text-xs text-slate-400">{isDiv ? 'cm³' : 'Kg'}</span>
+                    </span>
+                    {hint && <span className="mt-1.5 block text-[11px] text-slate-400">{hint}</span>}
+                  </div>
+                )
+              })}
             </div>
           </div>
 

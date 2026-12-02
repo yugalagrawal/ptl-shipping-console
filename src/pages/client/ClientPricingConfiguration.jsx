@@ -283,6 +283,10 @@ const cleanName = (v) => v.replace(/\s+/g, '_').replace(/[^A-Za-z0-9_]/g, '').re
 // Rate card codes are 3 letters + 3 numbers (ABC123). Created from the name:
 // its first three letters, then the next free number for those letters.
 const CODE_RE = /^[A-Z]{3}[0-9]{3}$/
+const RATE_CARD_TYPE_GROUPS = [
+  { label: 'Industry', types: ['Government', 'Pharma', 'FMCG', 'E-commerce', 'Retail', 'Electronics', 'Home Appliances', 'Automotive', 'Apparel & Fashion', 'Industrial & Engineering', 'Books & Stationery', 'Furniture'] },
+  { label: 'Sales based', types: ['Standard Sales', 'Temporary Sales', 'Seasonal / Festive Sales', 'Key Account Sales', 'Bulk / Volume Sales', 'One-time / Spot Sales', 'Franchise Sales'] },
+]
 const autoCode = (name, cards) => {
   const letters = name.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 3).padEnd(3, 'X')
   if (!/[A-Za-z]/.test(name)) return ''
@@ -626,14 +630,13 @@ export default function ClientPricingConfiguration() {
   // handful of cards).
   const [rateCards, setRateCards] = useState(RATE_CARDS_SEED)
   const [selectedRateCardId, setSelectedRateCardId] = useState(RATE_CARDS_SEED[0].id)
-  const [recentRateCardIds, setRecentRateCardIds] = useState([RATE_CARDS_SEED[0].id])
   const [matricesByCardId, setMatricesByCardId] = useState(() =>
     Object.fromEntries(RATE_CARDS_SEED.map((c) => [c.id, c.matrix.map((row) => [...row])])),
   )
   const [historiesByCardId, setHistoriesByCardId] = useState(() =>
     Object.fromEntries(RATE_CARDS_SEED.map((c) => [c.id, c.isGeneral ? RATE_CARD_HISTORY_SEED : []])),
   )
-  const [showBrowseRateCardsModal, setShowBrowseRateCardsModal] = useState(false)
+  const [expandedRateCardId, setExpandedRateCardId] = useState(null)
   const [rateCardSearch, setRateCardSearch] = useState('')
   const [showCreateRateCardModal, setShowCreateRateCardModal] = useState(false)
   const [createStep, setCreateStep] = useState('details') // 'details' | 'source' | 'source-existing'
@@ -641,9 +644,10 @@ export default function ClientPricingConfiguration() {
   const [newCardName, setNewCardName] = useState('')
   const [newCardDescription, setNewCardDescription] = useState('')
   const [newCardModes, setNewCardModes] = useState([])
-  const [newCardIntra, setNewCardIntra] = useState('')
-  const [codeEditing, setCodeEditing] = useState(false)
-  const [nameOpen, setNameOpen] = useState(false)
+  const [newCardIntra, setNewCardIntra] = useState('4')
+  const [newCardType, setNewCardType] = useState('')
+  const [newCardTypeOther, setNewCardTypeOther] = useState('')
+  const typeValue = newCardType === 'Other' ? newCardTypeOther.trim() : newCardType
   // A card created via finalizeCreateRateCard isn't "real" until its first
   // Save & publish — if the edit modal that opens right after creation gets
   // cancelled/closed instead, the card (and its matrix/history) are rolled
@@ -669,7 +673,6 @@ export default function ClientPricingConfiguration() {
 
   function selectRateCard(id) {
     setSelectedRateCardId(id)
-    setRecentRateCardIds((ids) => [id, ...ids.filter((x) => x !== id)].slice(0, 4))
   }
 
   function setCurrentMatrix(updater) {
@@ -691,9 +694,9 @@ export default function ClientPricingConfiguration() {
     setNewCardName('')
     setNewCardDescription('')
     setNewCardModes([])
-    setNewCardIntra('')
-    setCodeEditing(false)
-    setNameOpen(false)
+    setNewCardIntra('4')
+    setNewCardType('')
+    setNewCardTypeOther('')
     setCreateStep('details')
     setShowCreateRateCardModal(true)
   }
@@ -702,11 +705,11 @@ export default function ClientPricingConfiguration() {
   // HOME-APPLIANCES, …) until the user chooses to edit the code by hand.
   function handleNameChange(name) {
     setNewCardName(name)
-    if (!codeEditing) setNewCardCode(autoCode(name, rateCards))
+    setNewCardCode(autoCode(name, rateCards))
   }
 
   function goToSourceStep() {
-    if (!codeValid || !newCardName.trim() || !newCardDescription.trim() || newCardModes.length === 0 || codeTaken) return
+    if (!codeValid || !typeValue || !newCardName.trim() || !newCardDescription.trim() || newCardModes.length === 0 || codeTaken) return
     setRcSource('')
     setCreateStep('source')
   }
@@ -717,6 +720,8 @@ export default function ClientPricingConfiguration() {
   // has re-rendered.
   function openUpdateRateCardModalFor(rows) {
     setDraftMatrix(rows.map((row) => [...row]))
+    setDraftIntra(newCardIntra === null ? null : newCardIntra === '' ? '0' : String(newCardIntra))
+    setDraftIntraRegions({})
     setShowUpdateRateCardModal(true)
   }
 
@@ -731,7 +736,7 @@ export default function ClientPricingConfiguration() {
     const id = slugFromCode(code) || slugFromCode(name)
     if (rateCards.some((c) => c.id === id)) return
     const matrixRows = sourceMatrix.map((row) => [...row])
-    setRateCards((cards) => [...cards, { id, code, name, description, modes: newCardModes, intraRate: newCardIntra === null ? null : newCardIntra === '' ? 0 : Number(newCardIntra) }])
+    setRateCards((cards) => [...cards, { id, code, name, type: typeValue, description, modes: newCardModes, intraRate: newCardIntra === null ? null : newCardIntra === '' ? 0 : Number(newCardIntra) }])
     setMatricesByCardId((byId) => ({ ...byId, [id]: matrixRows }))
     setHistoriesByCardId((byId) => ({ ...byId, [id]: [] }))
     setShowCreateRateCardModal(false)
@@ -750,7 +755,6 @@ export default function ClientPricingConfiguration() {
       setRateCards((cards) => cards.filter((c) => c.id !== id))
       setMatricesByCardId((byId) => { const next = { ...byId }; delete next[id]; return next })
       setHistoriesByCardId((byId) => { const next = { ...byId }; delete next[id]; return next })
-      setRecentRateCardIds((ids) => ids.filter((x) => x !== id))
       setSelectedRateCardId(previousSelectedId)
       setPendingNewCard(null)
     }
@@ -803,7 +807,7 @@ export default function ClientPricingConfiguration() {
         return v !== undefined && v !== '' ? Number(v) : dflt
       }),
     )
-    setRateCards((cards) => [...cards, { id, code, name, description, modes: newCardModes, intraRate: newCardIntra === null ? null : newCardIntra === '' ? 0 : Number(newCardIntra), zones: newRegions.map((r) => r.name), regions: JSON.parse(JSON.stringify(newRegions)) }])
+    setRateCards((cards) => [...cards, { id, code, name, type: typeValue, description, modes: newCardModes, intraRate: newCardIntra === null ? null : newCardIntra === '' ? 0 : Number(newCardIntra), zones: newRegions.map((r) => r.name), regions: JSON.parse(JSON.stringify(newRegions)) }])
     setMatricesByCardId((byId) => ({ ...byId, [id]: rows }))
     setHistoriesByCardId((byId) => ({ ...byId, [id]: [] }))
     setCreateStep('details')
@@ -1101,7 +1105,8 @@ export default function ClientPricingConfiguration() {
           onClick={() => setTab('rate-card')}
           className={`rounded-lg px-4 py-2 font-medium transition-colors ${tab === 'rate-card' ? 'bg-white text-slate-900 shadow-soft' : 'text-slate-500 hover:text-slate-700'}`}
         >
-          Rate Card
+          Standard Rate Cards
+          <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${tab === 'rate-card' ? 'bg-brand-orange/10 text-brand-orange-dark' : 'bg-slate-200 text-slate-500'}`}>{rateCards.length}</span>
         </button>
         <button
           type="button"
@@ -1128,59 +1133,79 @@ export default function ClientPricingConfiguration() {
 
       {tab === 'rate-card' && (
         <>
-      <div>
-      <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 ${card}`}>
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Recents</span>
-          {recentRateCardIds.slice(0, 3).map((id) => {
-            const rc = rateCards.find((c) => c.id === id)
-            if (!rc) return null
-            const on = id === selectedRateCardId
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => selectRateCard(id)}
-                className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${on ? 'bg-slate-900 text-white shadow-soft' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
-              >
-                {rc.name}
-              </button>
-            )
-          })}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[220px] flex-1">
+          <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={rateCardSearch}
+            onChange={(e) => setRateCardSearch(e.target.value)}
+            placeholder="Search standard rate cards by name, type or description…"
+            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline focus:outline-2 focus:outline-brand-orange/40"
+          />
         </div>
-        <div className="flex shrink-0 items-center gap-4 sm:ml-auto">
-          <button
-            type="button"
-            onClick={() => { setRateCardSearch(''); setShowBrowseRateCardsModal(true) }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-orange px-3.5 py-1.5 text-sm font-medium text-white shadow-soft transition-colors hover:bg-brand-orange-dark"
-          >
-            <Icon name="search" className="h-4 w-4" />
-            Browse or Create Rate Card
-          </button>
-        </div>
-      </div>
+        <button
+          type="button"
+          onClick={openCreateRateCardModal}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-brand-orange px-3.5 py-2.5 text-sm font-medium text-white shadow-soft transition-colors hover:bg-brand-orange-dark"
+        >
+          <Icon name="plus" className="h-4 w-4" />
+          Create Standard Rate Card
+        </button>
       </div>
 
-      <div className={`overflow-hidden ${card}`}>
-        <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate text-base font-semibold text-slate-900">{selectedRateCard.name}</h2>
-                <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-500">{selectedRateCard.code}</span>
-                <ModeTags modes={selectedRateCard.modes} />
-              </div>
-              <p className="mt-0.5 text-xs text-slate-500">INR per kg · origin (row) to destination (column)</p>
-            </div>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-1">
-            <HeaderButton icon="route" label="Region Mapping" onClick={() => setShowRegionMappingModal(true)} />
-            <HeaderButton icon="history" label="History" onClick={() => setShowRateCardHistoryModal(true)} />
-            <span className="mx-1 h-5 w-px bg-slate-200" />
-            <HeaderButton icon="edit" label="Update Rate Card" onClick={openUpdateRateCardModal} variant="primary" />
-          </div>
-        </div>
-        <div className="max-h-[560px] overflow-auto" onMouseLeave={() => setHoverCell(null)}>
+      {(() => {
+        const q = rateCardSearch.trim().toLowerCase()
+        const list = rateCards.filter((c) => !q || c.name.toLowerCase().includes(q) || (c.type ?? '').toLowerCase().includes(q) || (c.description ?? '').toLowerCase().includes(q))
+        if (list.length === 0) return <div className={`px-4 py-10 text-center text-sm text-slate-400 ${card}`}>No standard rate cards match &quot;{rateCardSearch}&quot;.</div>
+        return (
+          <div className="space-y-3">
+            {list.map((c) => {
+              const open = expandedRateCardId === c.id
+              const all = (matricesByCardId[c.id] ?? c.matrix ?? []).flat().map(Number).filter((v) => Number.isFinite(v) && v > 0)
+              const range = all.length ? `₹${Math.min(...all)}–₹${Math.max(...all)}` : '—'
+              return (
+                <div key={c.id} className={`overflow-hidden ${card}`}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (open) setExpandedRateCardId(null)
+                      else { selectRateCard(c.id); setExpandedRateCardId(c.id) }
+                    }}
+                    className={`flex w-full items-center gap-3.5 px-4 py-3 text-left transition-colors hover:bg-slate-50/60 ${open ? 'bg-slate-50/60' : ''}`}
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-sm font-semibold tabular-nums text-slate-500">{rateCards.indexOf(c) + 1}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className="truncate text-[15px] font-semibold text-slate-900">{c.name}</span>
+                        {c.type && <span className="shrink-0 rounded-full bg-brand-orange/10 px-2 py-0.5 text-[11px] font-medium text-brand-orange-dark">{c.type}</span>}
+                      </span>
+                      <span className="mt-0.5 block truncate text-xs text-slate-500">{c.description || '—'}</span>
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end gap-1">
+                      <span className="whitespace-nowrap text-xs text-slate-500">
+                        <b className="font-semibold tabular-nums text-slate-800">{(c.zones ?? ALL_ZONES).length}</b> regions
+                        <span className="mx-1.5 text-slate-300">|</span>
+                        <b className="font-semibold tabular-nums text-slate-800">{range}</b> /kg
+                      </span>
+                      <ModeTags modes={c.modes} />
+                    </span>
+                    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`}>
+                      <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 8l5 5 5-5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                    </span>
+                  </button>
+                  {open && selectedRateCard.id === c.id && (
+                    <div className="border-t border-slate-100">
+                      <div className="flex flex-col gap-3 px-5 py-3 lg:flex-row lg:items-center lg:justify-between">
+                        <p className="text-xs text-slate-500">INR per kg · origin (row) to destination (column)</p>
+                        <div className="flex shrink-0 flex-wrap items-center gap-1">
+                          <HeaderButton icon="route" label="Region Mapping" onClick={() => setShowRegionMappingModal(true)} />
+                          <HeaderButton icon="history" label="History" onClick={() => setShowRateCardHistoryModal(true)} />
+                          <span className="mx-1 h-5 w-px bg-slate-200" />
+                          <HeaderButton icon="edit" label="Update Rate Card" onClick={openUpdateRateCardModal} variant="primary" />
+                        </div>
+                      </div>
+                      <div className="max-h-[560px] overflow-auto" onMouseLeave={() => setHoverCell(null)}>
           <table className="w-full text-xs">
             <thead>
               <tr>
@@ -1214,7 +1239,14 @@ export default function ClientPricingConfiguration() {
             </tbody>
           </table>
         </div>
-      </div>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )
+      })()}
 
       <ClientTemplateFlow
         open={templatePicking}
@@ -1259,148 +1291,58 @@ export default function ClientPricingConfiguration() {
         />
       )}
 
-      {showBrowseRateCardsModal && (
-        <Modal title="Rate Cards" subtitle={`${rateCards.length} rate card${rateCards.length === 1 ? '' : 's'}`} size="max-w-md"
-          headerAction={
-            <button
-              type="button"
-              onClick={() => {
-                setShowBrowseRateCardsModal(false)
-                openCreateRateCardModal()
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-orange px-3 py-1.5 text-xs font-medium text-white shadow-soft transition-colors hover:bg-brand-orange-dark"
-            >
-              <Icon name="plus" className="h-3.5 w-3.5" />
-              Create New Rate Card
-            </button>
-          }
-          onClose={() => setShowBrowseRateCardsModal(false)}
-        >
-          <div className="px-5 pt-4">
-            <div className="relative">
-              <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                autoFocus
-                type="text"
-                value={rateCardSearch}
-                onChange={(e) => setRateCardSearch(e.target.value)}
-                placeholder="Search by name or code…"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-400 focus:bg-white focus:outline focus:outline-2 focus:outline-brand-orange/40"
-              />
-            </div>
-          </div>
-          <div className="max-h-[360px] space-y-2 overflow-y-auto px-5 py-3">
-            {(() => {
-              const q = rateCardSearch.trim().toLowerCase()
-              const list = rateCards.filter((c) => !q || c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q) || (c.description ?? '').toLowerCase().includes(q))
-              if (list.length === 0) return <div className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-xs text-slate-400">No rate cards match "{rateCardSearch}".</div>
-              return list.map((c) => {
-                const all = (matricesByCardId[c.id] ?? c.matrix ?? []).flat().map(Number).filter((v) => Number.isFinite(v) && v > 0)
-                const range = all.length ? `₹${Math.min(...all)}–₹${Math.max(...all)}/kg` : 'No prices yet'
-                const on = c.id === selectedRateCardId
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => {
-                      selectRateCard(c.id)
-                      setShowBrowseRateCardsModal(false)
-                    }}
-                    className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${on ? 'border-brand-orange bg-brand-orange/5 ring-1 ring-brand-orange/40' : 'border-slate-200 hover:border-brand-orange/40'}`}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        <span className="truncate text-sm font-semibold text-slate-800">{c.name}</span>
-                        <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-slate-500">{c.code}</span>
-                      </span>
-                      <ModeTags modes={c.modes} className="mt-1" />
-                      {c.description && <span className="mt-0.5 block truncate text-xs text-slate-500">{c.description}</span>}
-                      <span className="mt-0.5 block text-xs text-slate-400">
-                        {(c.zones ?? ALL_ZONES).length} regions · {range}
-                      </span>
-                    </span>
-                  </button>
-                )
-              })
-            })()}
-          </div>
-        </Modal>
-      )}
-
       {showCreateRateCardModal && createStep === 'details' && (
         <Modal title="Create rate card" subtitle="Step 1 of 2 · Basic details" size="max-w-md" onClose={() => setShowCreateRateCardModal(false)}>
           <div className="space-y-3.5 p-4">
-            <div className="flex gap-3">
-              <div className="min-w-0 flex-1">
-                <span className="mb-1 block text-xs font-medium text-slate-600">
-                  Name <span className="text-brand-orange-dark">*</span>
-                </span>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={newCardName}
-                    onChange={(e) => {
-                      handleNameChange(cleanName(e.target.value))
-                      setNameOpen(true)
-                    }}
-                    onFocus={() => setNameOpen(true)}
-                    onBlur={() => setTimeout(() => setNameOpen(false), 120)}
-                    placeholder="e.g. Home_Appliances"
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline focus:outline-2 focus:outline-brand-orange/40"
-                  />
-                  {nameOpen && (() => {
-                    const q = newCardName.trim().toLowerCase()
-                    const names = INDUSTRY_CODES.map(nameFromCode)
-                    const hits = names.filter((n) => !q || n.toLowerCase().includes(q))
-                    const exact = names.some((n) => n.toLowerCase() === q)
-                    if (hits.length === 0 && (!q || exact)) return null
-                    return (
-                      <div className="absolute z-10 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
-                        {hits.map((n) => (
-                          <button key={n} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { handleNameChange(n); setNameOpen(false) }} className="flex w-full items-center justify-between px-3 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-50">
-                            {n}
-                            <span className="text-[11px] text-slate-400">{autoCode(n, rateCards)}</span>
-                          </button>
-                        ))}
-                        {q && !exact && (
-                          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setNameOpen(false)} className="flex w-full items-center gap-1.5 border-t border-slate-100 px-3 py-1.5 text-left text-sm font-medium text-brand-orange-dark hover:bg-slate-50">
-                            <Icon name="plus" className="h-3.5 w-3.5" />
-                            Create "{newCardName.trim()}"
-                          </button>
-                        )}
-                      </div>
-                    )
-                  })()}
-                </div>
-              </div>
-              <div className="w-32 shrink-0">
-                <span className="mb-1 flex items-center justify-between text-xs font-medium text-slate-600">
-                  <span>
-                    Code <span className="text-brand-orange-dark">*</span>
-                  </span>
-                  {!codeEditing && newCardCode && (
-                    <button type="button" onClick={() => setCodeEditing(true)} className="font-medium text-brand-orange-dark hover:underline">
-                      Edit
-                    </button>
-                  )}
-                </span>
-                <input
-                  type="text"
-                  value={newCardCode}
-                  readOnly={!codeEditing}
-                  onChange={(e) => setNewCardCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
-                  placeholder="ABC123"
-                  className={`w-full rounded-lg border px-3 py-2 text-sm tabular-nums placeholder:text-slate-300 focus:outline focus:outline-2 focus:outline-brand-orange/40 ${codeEditing ? 'border-slate-200 bg-white text-slate-800' : 'border-slate-200 bg-slate-100/70 text-slate-600'}`}
-                />
-              </div>
+            <div>
+              <span className="mb-1 block text-xs font-medium text-slate-600">
+                Name <span className="text-brand-orange-dark">*</span>
+              </span>
+              <input
+                type="text"
+                value={newCardName}
+                onChange={(e) => handleNameChange(cleanName(e.target.value))}
+                placeholder="e.g. Home_Appliances"
+                className="w-full rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline focus:outline-2 focus:outline-brand-orange/40"
+              />
             </div>
             {codeTaken ? (
-              <p className="-mt-2 text-xs text-rose-600">This code is already used by another rate card.</p>
-            ) : codeEditing && newCardCode && !codeValid ? (
-              <p className="-mt-2 text-xs text-rose-600">Code is 3 letters then 3 numbers, like ABC123.</p>
+              <p className="-mt-2 text-xs text-rose-600">A rate card with this name already exists.</p>
             ) : (
-              <p className="-mt-2 text-xs text-slate-400">Name: letters, numbers and _ only. Code is made from the name.</p>
+              <p className="-mt-2 text-xs text-slate-400">Name: letters, numbers and _ only.</p>
             )}
+
+            <div>
+              <span className="mb-1 block text-xs font-medium text-slate-600">
+                Type <span className="text-brand-orange-dark">*</span>
+              </span>
+              <div className="flex gap-2">
+                <select
+                  value={newCardType}
+                  onChange={(e) => setNewCardType(e.target.value)}
+                  className={`min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm focus:bg-white focus:outline focus:outline-2 focus:outline-brand-orange/40 ${newCardType === 'Other' ? 'w-44 shrink-0' : 'w-full'} ${newCardType ? 'text-slate-800' : 'text-slate-400'}`}
+                >
+                  <option value="">Select type</option>
+                  <option value="General">General</option>
+                  {RATE_CARD_TYPE_GROUPS.map((g) => (
+                    <optgroup key={g.label} label={g.label}>
+                      {g.types.map((t) => <option key={t} value={t}>{t}</option>)}
+                    </optgroup>
+                  ))}
+                  <option value="Other">Other</option>
+                </select>
+                {newCardType === 'Other' && (
+                  <input
+                    type="text"
+                    autoFocus
+                    value={newCardTypeOther}
+                    onChange={(e) => setNewCardTypeOther(e.target.value.slice(0, 30))}
+                    placeholder="Write the type"
+                    className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline focus:outline-2 focus:outline-brand-orange/40"
+                  />
+                )}
+              </div>
+            </div>
 
             <div>
               <span className="mb-1.5 block text-xs font-medium text-slate-600">
@@ -1410,7 +1352,15 @@ export default function ClientPricingConfiguration() {
               <p className="mt-1.5 text-xs text-slate-400">Pick every transport mode this rate card applies to.</p>
             </div>
 
-            <IntraRateField value={newCardIntra} onChange={setNewCardIntra} restore="4" />
+            <div>
+              <span className="mb-1.5 block text-xs font-medium text-slate-600">Intra-city rate</span>
+              <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-sm font-medium">
+                {[['Yes', '4'], ['No', null]].map(([l, v]) => (
+                  <button key={l} type="button" onClick={() => setNewCardIntra(v)} className={`rounded-md px-5 py-1.5 ${newCardIntra === v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>{l}</button>
+                ))}
+              </div>
+              <p className="mt-1.5 text-xs text-slate-400">Applies when pickup and delivery are in the same city. Starts at ₹4/kg (Standard), change it later.</p>
+            </div>
 
             <div>
               <span className="mb-1 flex items-center justify-between text-xs font-medium text-slate-600">
@@ -1436,7 +1386,7 @@ export default function ClientPricingConfiguration() {
               <button
                 type="button"
                 onClick={goToSourceStep}
-                disabled={!codeValid || !newCardName.trim() || !newCardDescription.trim() || newCardModes.length === 0 || codeTaken}
+                disabled={!codeValid || !typeValue || !newCardName.trim() || !newCardDescription.trim() || newCardModes.length === 0 || codeTaken}
                 className="rounded-lg bg-brand-orange px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
@@ -1519,7 +1469,7 @@ export default function ClientPricingConfiguration() {
                 >
                   <div>
                     <p className="text-sm font-semibold text-slate-800">{c.name}</p>
-                    <p className="mt-0.5 text-xs text-slate-400">{c.code}</p>
+                    {c.type && <p className="mt-0.5 text-xs text-slate-400">{c.type}</p>}
                   </div>
                   <Icon name="chevron" className="h-4 w-4 -rotate-90 text-slate-300" />
                 </button>
