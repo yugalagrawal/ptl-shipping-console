@@ -7,12 +7,39 @@ import { isReportOf } from '../../data/relations.js'
 import Avatar from '../../components/Avatar.jsx'
 import BackButton from '../../components/BackButton.jsx'
 import Icon from '../../components/Icon.jsx'
+import BulkUserUpload from '../../components/BulkUserUpload.jsx'
 import { btnPrimary, btnSecondary, pillActive, pillInactive, thCls, tdCls, rowCls } from '../../components/ui.js'
 
 // Which internal apps a login can use — kept local to this page for now
 // rather than in data/permissions.js since nothing outside User Management
 // reads it yet.
 const PRODUCT_TAGS = ['Flow Web', 'Flow App']
+
+// One login record, same shape however it was created (single form or CSV).
+// Everything past name/email/manager/products starts at "nothing granted yet".
+function buildUserRecord({ firstName, lastName, phone, email, parentEmail, managerEmail, products }) {
+  return {
+    email,
+    name: `${firstName} ${lastName}`,
+    firstName,
+    lastName,
+    mobile: phone,
+    parentEmail: parentEmail || email,
+    departments: [],
+    phoneVerified: false,
+    roleLabel: '',
+    roles: [],
+    functionOverrides: null,
+    regions: [],
+    zones: [],
+    hubs: [],
+    miniHubs: [],
+    managerEmail: managerEmail || null,
+    delegatedFunctions: [],
+    tags: [],
+    products: [...products],
+  }
+}
 
 // Case-insensitive "add if new" against a catalog array, generalized so both
 // the new-user form and the edit panel can grow the same Product Tags list.
@@ -368,6 +395,8 @@ export default function UserRelations() {
     firstName: '', lastName: '', phone: '', email: '', parentEmail: null, managerEmail: '', products: [],
   })
   const [createError, setCreateError] = useState('')
+  const [bulkOpen, setBulkOpen] = useState(false)
+  const [bulkNotice, setBulkNotice] = useState('')
   const [newTagText, setNewTagText] = useState('')
 
   const [query, setQuery] = useState('')
@@ -458,6 +487,17 @@ export default function UserRelations() {
   // Parent email has no "agent / co-loader / external party" kind selector
   // yet to make it conditionally required, so for now it's just an optional
   // field with a hint on when it applies.
+  // CSV upload: LT Team users only (parent is their own email, as for any
+  // non-partner login) with Flow Web access.
+  function handleBulkCreate(rows) {
+    rows.forEach((r) => {
+      LT_USERS.push(buildUserRecord({ firstName: r.firstName, lastName: r.lastName, phone: r.phone, email: r.email, parentEmail: null, managerEmail: r.managerEmail, products: ['Flow Web'] }))
+    })
+    setUsers([...LT_USERS])
+    setBulkOpen(false)
+    setBulkNotice(`${rows.length} ${rows.length === 1 ? 'user' : 'users'} created under LT Team with Flow Web access.`)
+  }
+
   function handleCreateUser() {
     const firstName = newUser.firstName.trim()
     const lastName = newUser.lastName.trim()
@@ -475,27 +515,7 @@ export default function UserRelations() {
       setCreateError('A user with this email already exists.')
       return
     }
-    const record = {
-      email,
-      name: `${firstName} ${lastName}`,
-      firstName,
-      lastName,
-      mobile: newUser.phone.trim(),
-      parentEmail: parentEmail || email,
-      departments: [],
-      phoneVerified: false,
-      roleLabel: '',
-      roles: [],
-      functionOverrides: null,
-      regions: [],
-      zones: [],
-      hubs: [],
-      miniHubs: [],
-      managerEmail: newUser.managerEmail || null,
-      delegatedFunctions: [],
-      tags: [],
-      products: [...newUser.products],
-    }
+    const record = buildUserRecord({ firstName, lastName, phone: newUser.phone.trim(), email, parentEmail, managerEmail: newUser.managerEmail, products: newUser.products })
     LT_USERS.push(record)
     // `users` starts as the LT_USERS array itself, so the push above already
     // added the record — re-read it instead of appending a second copy.
@@ -513,11 +533,26 @@ export default function UserRelations() {
           <p className="mt-0.5 text-xs text-slate-500">Create team logins, set who they report to and which apps they use.</p>
         </div>
         {canManageOrg && !creating && (
-          <button type="button" onClick={() => setCreating(true)} className={btnPrimary}>
-            + Create New User
-          </button>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => { setBulkNotice(''); setBulkOpen(true) }} className={`${btnSecondary} inline-flex items-center gap-1.5`}>
+              <Icon name="upload" className="h-4 w-4" />
+              Upload CSV
+            </button>
+            <button type="button" onClick={() => setCreating(true)} className={btnPrimary}>
+              + Create New User
+            </button>
+          </div>
         )}
       </div>
+
+      {bulkNotice && (
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">
+          <span>{bulkNotice}</span>
+          <button type="button" onClick={() => setBulkNotice('')} aria-label="Dismiss" className="text-emerald-600 hover:text-emerald-800">×</button>
+        </div>
+      )}
+
+      {bulkOpen && <BulkUserUpload existingUsers={users} onCreate={handleBulkCreate} onClose={() => setBulkOpen(false)} />}
 
       {canManageOrg && creating && (
         <section className="rounded-2xl bg-white shadow-soft ring-1 ring-slate-200/70">
@@ -685,14 +720,19 @@ export default function UserRelations() {
                 {filteredUsers.map((u) => {
                   const manager = users.find((m) => m.email === u.managerEmail) ?? null
                   const editing = editingEmail === u.email
+                  // New logins start with no role, label or function access: flag them until someone sets it.
+                  const needsAccess = !u.roles?.length && !u.roleLabel && !u.functionOverrides
                   return (
                     <Fragment key={u.email}>
-                      <tr className={`${rowCls} ${editing ? 'bg-orange-50/40' : ''}`}>
+                      <tr className={`${rowCls} ${editing ? 'bg-orange-50/40' : needsAccess ? 'bg-rose-50/50' : ''}`}>
                         <td className="px-3 py-3">
                           <div className="flex items-center gap-2.5">
                             <Avatar name={u.name} size="sm" />
                             <div>
-                              <div className="text-sm font-medium text-slate-800">{u.name}</div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-medium text-slate-800">{u.name}</span>
+                                {needsAccess && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-600">Access not set</span>}
+                              </div>
                               <div className="text-xs text-slate-400">{u.email}</div>
                             </div>
                           </div>
@@ -723,9 +763,9 @@ export default function UserRelations() {
                           <button
                             type="button"
                             onClick={() => navigate(`/user-module/access-management?user=${encodeURIComponent(u.email)}`)}
-                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-brand-orange transition-colors hover:bg-orange-50"
+                            className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${needsAccess ? 'border-rose-300 bg-rose-600 text-white hover:bg-rose-700' : 'border-slate-200 bg-white text-brand-orange hover:bg-orange-50'}`}
                           >
-                            Access controls
+                            {needsAccess ? 'Set access' : 'Access controls'}
                           </button>
                         </td>
                       </tr>
