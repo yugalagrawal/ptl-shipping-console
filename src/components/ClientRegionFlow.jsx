@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import IntraRateField from './IntraRateField.jsx'
 import Icon from './Icon.jsx'
+import { ModeSelect } from './ModeSelect.jsx'
 import { RATE_CARDS } from '../data/standardRateCards.js'
 import indiaShape from '../data/indiaStatePaths.json'
 import { STATE_NAMES, citiesOfState, groupRegionByState, regionSummary, pincodeCount, buildStandardRegionsFromSheet } from '../data/geoMaster.js'
@@ -60,7 +61,7 @@ function StateMap({ groups }) {
 }
 
 function NoEditDialog({ onEditRegions, onUseRateCard, onClose }) {
-  const card = RATE_CARDS.find((c) => c.code === 'LTS001') ?? RATE_CARDS[0]
+  const card = RATE_CARDS.find((c) => c.code === 'LBS001') ?? RATE_CARDS[0]
   const all = card.grid.flat()
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 p-4">
@@ -493,7 +494,7 @@ export function RegionMappingModal({ name, regions, setRegions, onCancel, onSave
   )
 }
 
-function RatesModal({ regions, overrides, setOverrides, defaultRate, setDefaultRate, intraRate, setIntraRate, intraByRegion, setIntraByRegion, onViewMapping, onCancel, onSave }) {
+function RatesModal({ modes, onModesChange, regions, overrides, setOverrides, defaultRate, setDefaultRate, intraRate, setIntraRate, intraByRegion, setIntraByRegion, onViewMapping, onCancel, onSave }) {
   const [hover, setHover] = useState(null) // [oi, di]
   const key = (o, d) => `${o}|${d}`
   const dflt = Number(defaultRate) > 0 ? Number(defaultRate) : null
@@ -554,6 +555,13 @@ function RatesModal({ regions, overrides, setOverrides, defaultRate, setDefaultR
         </div>
 
         {setIntraRate && <IntraRateField className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5" value={intraRate === undefined ? '' : intraRate} onChange={setIntraRate} restore="" regionNames={regions.map((r) => r.name)} byRegion={intraByRegion ?? {}} onByRegionChange={setIntraByRegion} />}
+
+        {modes && onModesChange && (
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <span className="text-xs font-medium text-slate-600">Modes <span className="text-brand-orange-dark">*</span></span>
+            <ModeSelect value={modes} onChange={onModesChange} />
+          </div>
+        )}
 
         <div className="mt-3 flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
           <span className="inline-flex items-center gap-1.5">
@@ -653,7 +661,7 @@ function RatesModal({ regions, overrides, setOverrides, defaultRate, setDefaultR
           <button type="button" onClick={onCancel} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
             Cancel
           </button>
-          <button type="button" disabled={!canSave} onClick={onSave} className="rounded-xl bg-brand-orange px-5 py-2 text-sm font-medium text-white shadow-soft hover:bg-brand-orange-dark disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="button" disabled={!canSave || (!!onModesChange && !modes?.length)} onClick={onSave} className="rounded-xl bg-brand-orange px-5 py-2 text-sm font-medium text-white shadow-soft hover:bg-brand-orange-dark disabled:cursor-not-allowed disabled:opacity-50">
             Save pricing
           </button>
         </div>
@@ -666,7 +674,7 @@ function RatesModal({ regions, overrides, setOverrides, defaultRate, setDefaultR
 // Start with Standard Regions lands straight on the Region Mapping editor.
 // Saving blocks empty regions; unchanged standard regions are pointed to the
 // LT standard rate card instead; anything edited goes on to Set rates.
-export default function ClientRegionFlow({ step, setStep, name, regions, setRegions, overrides, setOverrides, defaultRate, setDefaultRate, intraRate, setIntraRate, intraByRegion, setIntraByRegion, onSavePricing, onUseRateCard }) {
+export default function ClientRegionFlow({ modes, onModesChange, step, setStep, name, regions, setRegions, overrides, setOverrides, defaultRate, setDefaultRate, intraRate, setIntraRate, intraByRegion, setIntraByRegion, onSavePricing, onUseRateCard }) {
   const [snapshot, setSnapshot] = useState(null)
   const [from, setFrom] = useState('first')
   const [attempted, setAttempted] = useState(false)
@@ -720,6 +728,8 @@ export default function ClientRegionFlow({ step, setStep, name, regions, setRegi
     return <NoEditDialog onClose={close} onEditRegions={() => setStep('map')} onUseRateCard={onUseRateCard} />
   return (
     <RatesModal
+      modes={modes}
+      onModesChange={onModesChange}
       regions={regions}
       overrides={overrides}
       setOverrides={setOverrides}

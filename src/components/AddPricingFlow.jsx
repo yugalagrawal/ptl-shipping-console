@@ -83,7 +83,7 @@ export default function AddPricingFlow({ open, onClose, client, existingNames, o
       setRegions(buildStandardRegionsFromSheet(freshRegionId))
       setOverrides({})
       setDefaultRate('')
-      setIntraRate(String(RATE_CARDS.find((c) => c.code === 'LTS001')?.intraRate ?? ''))
+      setIntraRate(String(RATE_CARDS.find((c) => c.code === 'LBS001')?.intraRate ?? ''))
       setIntraByRegion({})
       setRegionStep('map')
     }
@@ -187,6 +187,8 @@ export default function AddPricingFlow({ open, onClose, client, existingNames, o
       />
 
       <ClientRateCardFlow
+        modes={modes}
+        onModesChange={setModes}
         tier={client.tier}
         preselectCode={rateCardPreselect}
         step={rateCardStep}
@@ -207,6 +209,8 @@ export default function AddPricingFlow({ open, onClose, client, existingNames, o
       />
 
       <ClientRegionFlow
+        modes={modes}
+        onModesChange={setModes}
         step={regionStep}
         setStep={(v) => { setRegionStep(v); if (!v && !stage && !rateCardStep) cancel() }}
         name={name}
@@ -220,7 +224,7 @@ export default function AddPricingFlow({ open, onClose, client, existingNames, o
         setIntraRate={setIntraRate}
         intraByRegion={intraByRegion}
         setIntraByRegion={setIntraByRegion}
-        onUseRateCard={() => { setRegionStep(''); setRateCardPreselect('LTS001'); setRateCardStep('pick') }}
+        onUseRateCard={() => { setRegionStep(''); setRateCardPreselect('LBS001'); setRateCardStep('pick') }}
         onSavePricing={() => {
           const names = regions.map((r) => r.name)
           const dflt = Number(defaultRate) > 0 ? Number(defaultRate) : null

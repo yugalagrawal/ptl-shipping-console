@@ -6,7 +6,7 @@
 // the exact same shape — a template is just one that isn't attached to a
 // client yet.
 import { ZONES, ZONE_CLASSIFICATIONS } from './pricing.js'
-import { CITIES as SHEET_CITIES } from './geoMaster.js'
+import { CITIES as SHEET_CITIES, buildStandardRegionsFromSheet } from './geoMaster.js'
 
 // Same state/city coverage already used for Client ODA List's picker
 // (NewClient.jsx's ODA_PINCODE_DIRECTORY), just dropped to the pincode-less
@@ -86,10 +86,61 @@ function seedTemplate() {
     defaultRate: '',
   }
 }
-export const REGION_TEMPLATES = [seedTemplate()]
+const sheetCity = (c) => ({ state: c.state, city: c.name })
+
+// North East Special (Government): 6 regions grouped by state. Also the region
+// set of the LT_North_East_Govt_Special_RateCard. Grouping is demo coverage.
+const NE_GOVT_GROUPS = [
+  ['Assam', ['Assam']],
+  ['Meghalaya', ['Meghalaya']],
+  ['Tripura', ['Tripura']],
+  ['Manipur', ['Manipur']],
+  ['Nagaland', ['Nagaland']],
+  ['Mizoram, Arunachal & Sikkim', ['Mizoram', 'Arunachal Pradesh', 'Sikkim']],
+]
+export function buildNorthEastGovtRegions() {
+  return NE_GOVT_GROUPS.map(([name, states], i) => ({
+    id: `ne-special-${i + 1}`,
+    name,
+    code: `NESP${i + 1}`,
+    cities: SHEET_CITIES.filter((c) => states.includes(c.state)).map(sheetCity),
+  }))
+}
+
+// Four zones, built by merging the 13 standard regions (North 1-3, West 1-2,
+// South 1-4, East 1-2 + North East 1-2) so coverage stays exactly the sheet's.
+function fourZonesRegions() {
+  const zoneOf = (region) => (region.startsWith('North East') || region.startsWith('East') ? 'East' : region.split(' ')[0])
+  return ['North', 'West', 'South', 'East'].map((zone) => ({
+    id: `four-zones-${zone.toLowerCase()}`,
+    name: zone,
+    cities: SHEET_CITIES.filter((c) => zoneOf(c.region) === zone).map(sheetCity),
+  }))
+}
+
+// Metro cities vs everything else (demo split).
+const METRO_CITIES = ['Delhi', 'Mumbai', 'Bengaluru', 'Chennai', 'Kolkata', 'Hyderabad', 'Pune', 'Ahmedabad']
+function metroRestRegions() {
+  return [
+    { id: 'metro-rest-metro', name: 'Metro Cities', cities: SHEET_CITIES.filter((c) => METRO_CITIES.includes(c.name)).map(sheetCity) },
+    { id: 'metro-rest-rest', name: 'Rest of India', cities: SHEET_CITIES.filter((c) => !METRO_CITIES.includes(c.name)).map(sheetCity) },
+  ]
+}
+
+function sampleTemplates() {
+  let n = 0
+  return [
+    { id: 'region-tpl-standard-13', name: 'Standard_13_Regions', description: 'LetsTransport standard 13 regions from the Location Master. Start here for most clients.', regions: buildStandardRegionsFromSheet(() => `std13-${++n}`), overrides: {}, defaultRate: '' },
+    { id: 'region-tpl-four-zones', name: 'Four_Zones', description: 'North, West, South and East (East includes North East). Simple zone-wise pricing.', regions: fourZonesRegions(), overrides: {}, defaultRate: '' },
+    { id: 'region-tpl-ne-govt', name: 'North_East_Govt_6_Regions', description: 'Six North East regions for Government consignments (demo coverage).', regions: buildNorthEastGovtRegions(), overrides: {}, defaultRate: '' },
+    { id: 'region-tpl-metro-rest', name: 'Metro_and_Rest_of_India', description: 'Eight metro cities as one region, all other cities as another (demo coverage).', regions: metroRestRegions(), overrides: {}, defaultRate: '' },
+  ]
+}
+
+export const REGION_TEMPLATES = [...sampleTemplates(), seedTemplate()]
 
 export function addRegionTemplate(name) {
-  const template = { id: `region-tpl-${templateSeq++}`, name, regions: [], overrides: {}, defaultRate: '' }
+  const template = { id: `region-tpl-${templateSeq++}`, name, description: '', regions: [], overrides: {}, defaultRate: '' }
   REGION_TEMPLATES.push(template)
   return template
 }

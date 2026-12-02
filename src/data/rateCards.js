@@ -7,24 +7,11 @@
 // active.
 
 import { STANDARD_MATRIX } from './pricing.js'
-import { CITIES } from './geoMaster.js'
+import { buildNorthEastGovtRegions } from './regionMapping.js'
 
-// North East Special (Government): 6 custom regions grouped by state, not the
-// 13 standard regions. Region membership and prices are demo values.
-const NE_SPECIAL_GROUPS = [
-  ['Assam', ['Assam']],
-  ['Meghalaya', ['Meghalaya']],
-  ['Tripura', ['Tripura']],
-  ['Manipur', ['Manipur']],
-  ['Nagaland', ['Nagaland']],
-  ['Mizoram, Arunachal & Sikkim', ['Mizoram', 'Arunachal Pradesh', 'Sikkim']],
-]
-const NE_SPECIAL_REGIONS = NE_SPECIAL_GROUPS.map(([name, states], i) => ({
-  id: `ne-special-${i + 1}`,
-  name,
-  code: `NESP${i + 1}`,
-  cities: CITIES.filter((c) => states.includes(c.state)).map((c) => ({ state: c.state, city: c.name })),
-}))
+// North East Special (Government): 6 custom regions (shared with the
+// North_East_Govt_6_Regions template). Region membership and prices are demo values.
+const NE_SPECIAL_REGIONS = buildNorthEastGovtRegions()
 const NE_SPECIAL_MATRIX = NE_SPECIAL_REGIONS.map((_, i) => NE_SPECIAL_REGIONS.map((__, j) => (i === j ? 6 : 8 + ((i + j) % 4))))
 
 export const RATE_CARDS_SEED = [
@@ -33,6 +20,12 @@ export const RATE_CARDS_SEED = [
   { id: 'lt-base-ratecard-air', type: 'General', code: 'LBA001', intraRate: 4, modes: ['Air'], name: 'LT_Base_RateCard_Air', description: 'LetsTransport base rate card for Air (demo values)', matrix: STANDARD_MATRIX.map((row) => [...row]) },
   { id: 'lt-festive-sales', type: 'Seasonal / Festive Sales', code: 'LFS001', intraRate: 4, modes: ['Surface', 'Rail', 'Air', 'Water/Other'], name: 'LT_Festive_Sales', description: 'LetsTransport festive season rate card, all modes (demo values)', matrix: STANDARD_MATRIX.map((row) => [...row]) },
   { id: 'lt-north-east-govt-special', type: 'Government', code: 'NES001', intraRate: 4, modes: ['Surface'], name: 'LT_North_East_Govt_Special_RateCard', description: 'Special rate card for Government consignments to and within the North East, 6 custom regions (demo values)', zones: NE_SPECIAL_REGIONS.map((r) => r.name), regions: NE_SPECIAL_REGIONS, matrix: NE_SPECIAL_MATRIX },
+]
+
+// Type dropdown shared by the Create rate card box and Client Onboarding > Pricing > Add Rate Card.
+export const RATE_CARD_TYPE_GROUPS = [
+  { label: 'Industry', types: ['Government', 'Pharma', 'FMCG', 'E-commerce', 'Retail', 'Electronics', 'Home Appliances', 'Automotive', 'Apparel & Fashion', 'Industrial & Engineering', 'Books & Stationery', 'Furniture'] },
+  { label: 'Sales based', types: ['Standard Sales', 'Temporary Sales', 'Seasonal / Festive Sales', 'Key Account Sales', 'Bulk / Volume Sales', 'One-time / Spot Sales', 'Franchise Sales'] },
 ]
 
 export function slugFromCode(code) {

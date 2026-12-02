@@ -19,36 +19,43 @@ export default function SavedPricingCard({ p, index, title, defaultOpen = false,
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <div className="flex items-center gap-3 px-4 py-3">
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? 'Collapse' : 'Expand'} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
-          <Icon name="chevron" className={`h-4 w-4 transition-transform ${open ? '' : '-rotate-90'}`} />
-        </button>
-        <button type="button" onClick={() => setOpen((o) => !o)} className="min-w-0 flex-1 text-left">
-          <span className="flex flex-wrap items-baseline gap-x-5 gap-y-0.5 text-xs text-slate-500">
-            <span className="text-sm font-semibold text-slate-900">{title ?? `Pricing ${index}`}</span>
-            <ModeTags modes={p.modes} />
-            <span>
-              <span className="font-semibold text-slate-700">{p.regionNames.length}</span> regions
+      <div className="flex items-center gap-3.5 px-4 py-3">
+        <button type="button" onClick={() => setOpen((o) => !o)} className="flex min-w-0 flex-1 items-center gap-3.5 text-left">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-sm font-semibold tabular-nums text-slate-500">{index}</span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-2">
+              <span className="truncate text-[15px] font-semibold text-slate-900">{title ?? `Rate Card ${index}`}</span>
+              {p.type && <span className="shrink-0 rounded-full bg-brand-orange/10 px-2 py-0.5 text-[11px] font-medium text-brand-orange-dark">{p.type}</span>}
             </span>
-            <span>
-              <span className="font-semibold text-slate-700">
+            <span className="mt-0.5 block truncate text-xs text-slate-400">{SOURCE_LABEL[p.source ?? (p.kind === 'rate-card' ? 'rate-card' : 'standard-regions')]}</span>
+            {p.description && <span className="mt-0.5 block truncate text-xs text-slate-500">{p.description}</span>}
+          </span>
+          <span className="flex shrink-0 flex-col items-end gap-1">
+            <span className="whitespace-nowrap text-xs text-slate-500">
+              <b className="font-semibold tabular-nums text-slate-800">{p.regionNames.length}</b> regions
+              <span className="mx-1.5 text-slate-300">|</span>
+              <b className="font-semibold tabular-nums text-slate-800">
                 ₹{fmt(lowest)}
                 {lowest !== highest && `–${fmt(highest)}`}
-              </span>{' '}
-              per kg
+              </b>{' '}
+              /kg
+              {p.intraRate != null && (
+                <>
+                  <span className="mx-1.5 text-slate-300">|</span>
+                  Intra-city <b className="font-semibold tabular-nums text-slate-800">₹{fmt(p.intraRate)}</b>
+                  {Object.keys(p.intraByRegion ?? {}).length > 0 && <span className="text-slate-400"> +{Object.keys(p.intraByRegion).length} by region</span>}
+                </>
+              )}
             </span>
-            {p.intraRate != null && (
-              <span>
-                Intra-city <span className="font-semibold text-slate-700">₹{fmt(p.intraRate)}</span> per kg
-                {Object.keys(p.intraByRegion ?? {}).length > 0 && <span className="text-slate-400"> · {Object.keys(p.intraByRegion).length} regions differ</span>}
-              </span>
-            )}
+            <ModeTags modes={p.modes} />
           </span>
-          <span className="mt-0.5 block text-[10px] leading-tight text-slate-400">{SOURCE_LABEL[p.source ?? (p.kind === 'rate-card' ? 'rate-card' : 'standard-regions')]}</span>
+        </button>
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? 'Collapse' : 'Expand'} className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 ${open ? 'rotate-180' : ''}`}>
+          <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 8l5 5 5-5" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
         {confirming ? (
           <span className="flex shrink-0 items-center gap-2 text-xs font-medium">
-            <span className="text-slate-500">Remove this pricing?</span>
+            <span className="text-slate-500">Remove this rate card?</span>
             <button type="button" onClick={onRemove} className="text-rose-600 hover:underline">
               Yes
             </button>

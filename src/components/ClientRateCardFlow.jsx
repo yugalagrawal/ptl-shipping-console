@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import IntraRateField from './IntraRateField.jsx'
+import { ModeTags, ModeSelect } from './ModeSelect.jsx'
 import Icon from './Icon.jsx'
 import { Shell, RegionMappingModal } from './ClientRegionFlow.jsx'
 import { RATE_CARDS } from '../data/standardRateCards.js'
@@ -17,32 +18,30 @@ const round2 = (n) => Math.round(n * 100) / 100
 const fmt = (n) => (Number.isInteger(n) ? String(n) : String(round2(n)))
 const cardRange = (card) => {
   const all = card.grid.flat()
-  return `₹${Math.min(...all)}–₹${Math.max(...all)}/kg`
+  return `₹${Math.min(...all)}–₹${Math.max(...all)}`
 }
 
 function PickCard({ onBack, onClose, onContinue, preselectCode }) {
   const [code, setCode] = useState(RATE_CARDS.find((c) => c.code === preselectCode)?.code ?? (RATE_CARDS.length === 1 ? RATE_CARDS[0].code : ''))
   const [q, setQ] = useState('')
   const query = q.trim().toLowerCase()
-  const list = RATE_CARDS.filter((c) => !query || `${c.name} ${c.code} ${c.note}`.toLowerCase().includes(query))
+  const list = RATE_CARDS.filter((c) => !query || `${c.name} ${c.type ?? ''} ${c.note}`.toLowerCase().includes(query))
   return (
-    <Shell wide="max-w-md" title="Choose a rate card" onClose={onClose}>
+    <Shell wide="max-w-2xl" title="Choose a Standard Rate Card" onClose={onClose}>
       <div className="px-5 pt-4">
         <div className="relative">
           <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search by name or code…"
+            placeholder="Search standard rate cards by name, type or description…"
             className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm focus:outline focus:outline-2 focus:outline-brand-orange/40"
           />
         </div>
-        <p className="mt-2 text-[11px] text-slate-400">
-          {query ? `${list.length} of ${RATE_CARDS.length} rate cards` : `${RATE_CARDS.length} rate card${RATE_CARDS.length === 1 ? '' : 's'}`} · you can add a discount and change single prices next
-        </p>
+        <p className="mt-2 text-[11px] text-slate-400">You can add a discount and change single prices next.</p>
       </div>
-      <div className="max-h-[300px] min-h-[96px] space-y-2 overflow-y-auto px-5 py-3">
-        {list.length === 0 && <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-xs text-slate-400">No rate card matches “{q.trim()}”.</p>}
+      <div className="max-h-[340px] min-h-[96px] space-y-2 overflow-y-auto px-5 py-3">
+        {list.length === 0 && <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-xs text-slate-400">No standard rate card matches “{q.trim()}”.</p>}
         {list.map((c) => {
           const on = c.code === code
           return (
@@ -50,17 +49,23 @@ function PickCard({ onBack, onClose, onContinue, preselectCode }) {
               key={c.code}
               type="button"
               onClick={() => setCode(c.code)}
-              className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${on ? 'border-brand-orange bg-brand-orange/5 ring-1 ring-brand-orange/40' : 'border-slate-200 hover:border-brand-orange/40'}`}
+              className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${on ? 'border-brand-orange bg-brand-orange/5 ring-1 ring-brand-orange/40' : 'border-slate-200 hover:border-brand-orange/40'}`}
             >
               <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${on ? 'border-brand-orange' : 'border-slate-300'}`}>{on && <span className="h-2 w-2 rounded-full bg-brand-orange" />}</span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2">
-                  <span className="truncate text-sm font-semibold text-slate-800">{c.name}</span>
-                  <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-slate-500">{c.code}</span>
+                  <span className="truncate text-[15px] font-semibold text-slate-900">{c.name}</span>
+                  {c.type && <span className="shrink-0 rounded-full bg-brand-orange/10 px-2 py-0.5 text-[11px] font-medium text-brand-orange-dark">{c.type}</span>}
                 </span>
-                <span className="mt-0.5 block truncate text-xs text-slate-500">
-                  {c.note} · {REGIONS.length} regions · {cardRange(c)}
+                <span className="mt-0.5 block truncate text-xs text-slate-500">{c.note}</span>
+              </span>
+              <span className="flex shrink-0 flex-col items-end gap-1">
+                <span className="whitespace-nowrap text-xs text-slate-500">
+                  <b className="font-semibold tabular-nums text-slate-800">{(c.zones ?? REGIONS).length}</b> regions
+                  <span className="mx-1.5 text-slate-300">|</span>
+                  <b className="font-semibold tabular-nums text-slate-800">{cardRange(c)}</b> /kg
                 </span>
+                <ModeTags modes={c.modes} />
               </span>
             </button>
           )
@@ -81,8 +86,10 @@ function PickCard({ onBack, onClose, onContinue, preselectCode }) {
   )
 }
 
-function SetRates({ tier, card, discount, setDiscount, edits, setEdits, intraEdit, setIntraEdit, intraRegions, setIntraRegions, onBack, onClose, onSave, onViewMapping }) {
+function SetRates({ modes, onModesChange, tier, card, discount, setDiscount, edits, setEdits, intraEdit, setIntraEdit, intraRegions, setIntraRegions, onBack, onClose, onSave, onViewMapping }) {
   const [hover, setHover] = useState(null) // [o, c]
+  // Cards with their own regions (North East Special) carry `zones`; the rest use the 13 standard regions.
+  const R = card.zones ? card.zones.map((name, i) => ({ code: `z${i}`, name })) : REGIONS
   const d = Math.min(100, Math.max(0, Number(discount) || 0))
   const base = (o, c) => round2(card.grid[o][c] * (1 - d / 100))
   const editedCount = Object.keys(edits).length
@@ -114,7 +121,7 @@ function SetRates({ tier, card, discount, setDiscount, edits, setEdits, intraEdi
     }
   }
 
-  const lane = hover ? { from: REGIONS[hover[0]].name, to: REGIONS[hover[1]].name, std: card.grid[hover[0]][hover[1]], now: edits[`${hover[0]}|${hover[1]}`] ?? base(hover[0], hover[1]), edited: `${hover[0]}|${hover[1]}` in edits } : null
+  const lane = hover ? { from: R[hover[0]].name, to: R[hover[1]].name, std: card.grid[hover[0]][hover[1]], now: edits[`${hover[0]}|${hover[1]}`] ?? base(hover[0], hover[1]), edited: `${hover[0]}|${hover[1]}` in edits } : null
 
   return (
     <Shell wide="max-w-5xl" title={`Set rates · ${card.name}`} onClose={onClose}>
@@ -155,11 +162,18 @@ function SetRates({ tier, card, discount, setDiscount, edits, setEdits, intraEdi
           className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5"
           value={intraEdit === null ? null : intraEdit !== '' ? intraEdit : String(intraBase)}
           onChange={(v) => setIntraEdit(v === null ? null : v !== '' && Number(v) === intraBase ? '' : v)}
-          regionNames={REGIONS.map((r) => r.name)}
+          regionNames={R.map((r) => r.name)}
           byRegion={intraRegions}
           onByRegionChange={setIntraRegions}
           hint={`when pickup and delivery are in the same city${intraEdit ? ` · edited, card price ₹${fmt(intraBase)}` : ''}`}
         />
+
+        {modes && onModesChange && (
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <span className="text-xs font-medium text-slate-600">Modes <span className="text-brand-orange-dark">*</span></span>
+            <ModeSelect value={modes} onChange={onModesChange} />
+          </div>
+        )}
 
         <div className="mb-0 mt-3 flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
           <span className="inline-flex items-center gap-1.5">
@@ -194,14 +208,14 @@ function SetRates({ tier, card, discount, setDiscount, edits, setEdits, intraEdi
           <table className="w-full table-fixed border-collapse text-xs" onMouseLeave={() => setHover(null)}>
             <colgroup>
               <col style={{ width: 92 }} />
-              {REGIONS.map((r) => (
+              {R.map((r) => (
                 <col key={r.code} />
               ))}
             </colgroup>
             <thead>
               <tr className="bg-slate-50">
                 <th className="px-3 py-1.5 text-left text-[10px] font-medium uppercase tracking-wide text-slate-400">From ↓ To →</th>
-                {REGIONS.map((r, ci) => (
+                {R.map((r, ci) => (
                   <th key={r.code} title={r.name} className={`px-0.5 py-1.5 text-center text-[10px] font-semibold leading-tight ${hover?.[1] === ci ? 'text-brand-orange-dark' : 'text-slate-500'}`}>
                     {r.name.replace(/ (\d)$/, '\n$1').split('\n').map((t, i) => (
                       <span key={i} className="block">
@@ -213,10 +227,10 @@ function SetRates({ tier, card, discount, setDiscount, edits, setEdits, intraEdi
               </tr>
             </thead>
             <tbody>
-              {REGIONS.map((o, oi) => (
+              {R.map((o, oi) => (
                 <tr key={o.code} className="border-t border-slate-100">
                   <th className={`whitespace-nowrap px-3 py-0 text-left text-xs font-semibold ${hover?.[0] === oi ? 'bg-brand-orange/10 text-brand-orange-dark' : 'bg-slate-50 text-slate-700'}`}>{o.name}</th>
-                  {REGIONS.map((dst, ci) => {
+                  {R.map((dst, ci) => {
                     const k = `${oi}|${ci}`
                     const edited = k in edits
                     const val = edited ? edits[k] : fmt(base(oi, ci))
@@ -254,7 +268,7 @@ function SetRates({ tier, card, discount, setDiscount, edits, setEdits, intraEdi
         <button type="button" onClick={onBack} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
           Back
         </button>
-        <button type="button" onClick={() => onSave({ card, discount: d, discountRaw: discount, edits, edited: editedCount, intraEdit, intraRate: intraEdit === null ? null : intraEdit !== '' ? Number(intraEdit) : intraBase, intraByRegion: intraEdit === null ? {} : Object.fromEntries(Object.entries(intraRegions).filter(([, v]) => v !== '').map(([k, v]) => [k, Number(v)])) })} className="rounded-xl bg-brand-orange px-5 py-2 text-sm font-medium text-white shadow-soft hover:bg-brand-orange-dark">
+        <button type="button" disabled={!!onModesChange && !modes?.length} onClick={() => onSave({ card, discount: d, discountRaw: discount, edits, edited: editedCount, intraEdit, intraRate: intraEdit === null ? null : intraEdit !== '' ? Number(intraEdit) : intraBase, intraByRegion: intraEdit === null ? {} : Object.fromEntries(Object.entries(intraRegions).filter(([, v]) => v !== '').map(([k, v]) => [k, Number(v)])) })} className="rounded-xl bg-brand-orange px-5 py-2 text-sm font-medium text-white shadow-soft hover:bg-brand-orange-dark disabled:cursor-not-allowed disabled:opacity-50">
           Save pricing
         </button>
       </div>
@@ -263,7 +277,7 @@ function SetRates({ tier, card, discount, setDiscount, edits, setEdits, intraEdi
 }
 
 // step: '' | 'pick' | 'rates' | 'map'
-export default function ClientRateCardFlow({ tier, step, setStep, onBackToSources, onSave, initial, preselectCode }) {
+export default function ClientRateCardFlow({ modes, onModesChange, tier, step, setStep, onBackToSources, onSave, initial, preselectCode }) {
   const [card, setCard] = useState(null)
   const [discount, setDiscount] = useState('')
   const [edits, setEdits] = useState({}) // 'o|d' -> value
@@ -304,9 +318,11 @@ export default function ClientRateCardFlow({ tier, step, setStep, onBackToSource
       />
     )
   if (step === 'map')
-    return <RegionMappingModal name={card?.name ?? 'General'} regions={regions} setRegions={() => {}} readOnly onCancel={() => setStep('rates')} onSave={() => setStep('rates')} />
+    return <RegionMappingModal name={card?.name ?? 'General'} regions={card?.regions ?? regions} setRegions={() => {}} readOnly onCancel={() => setStep('rates')} onSave={() => setStep('rates')} />
   return (
     <SetRates
+      modes={modes}
+      onModesChange={onModesChange}
       tier={tier}
       card={card}
       discount={discount}

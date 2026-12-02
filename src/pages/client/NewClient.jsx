@@ -16,6 +16,7 @@ import ClientRateCardFlow from '../../components/ClientRateCardFlow.jsx'
 import HigherLowerBuilder from '../../components/HigherLowerBuilder.jsx'
 import SavedPricingCard from '../../components/SavedPricingCard.jsx'
 import { ModeSelect } from '../../components/ModeSelect.jsx'
+import { RATE_CARD_TYPE_GROUPS } from '../../data/rateCards.js'
 import PricingSourceArt from '../../components/PricingSourceArt.jsx'
 import ClientTemplateFlow from '../../components/ClientTemplateFlow.jsx'
 import { computeRateCardGrid, RATE_CARDS } from '../../data/standardRateCards.js'
@@ -970,9 +971,14 @@ export default function NewClient() {
   const pricingNameError = !pricingNameDraftTrim ? '' : takenPricingNames.includes(pricingNameDraftTrim.toLowerCase()) ? 'This client already has a pricing with this name.' : ''
   // Name fields for a brand-new saved pricing (edits keep the existing ones).
   const [pricingModes, setPricingModes] = useState([])
+  const [rcType, setRcType] = useState('')
+  const [rcTypeOther, setRcTypeOther] = useState('')
+  const [pricingDescription, setPricingDescription] = useState('')
+  const [pricingIntra, setPricingIntra] = useState('yes') // 'yes' | 'no'
+  const pricingTypeValue = rcType === 'Other' ? rcTypeOther.trim() : rcType
   const [intraRate, setIntraRate] = useState('')
   const [intraByRegion, setIntraByRegion] = useState({})
-  const newPricingNameFields = () => ({ modes: pricingModes, isDefault: savedPricings.length === 0, pricingName: pendingPricingName })
+  const newPricingNameFields = () => ({ modes: pricingModes, isDefault: savedPricings.length === 0, pricingName: pendingPricingName, type: pricingTypeValue, description: pricingDescription.trim() })
   const [expandedRegionCities, setExpandedRegionCities] = useState(null)
   const [regionCitySearch, setRegionCitySearch] = useState('')
 
@@ -1925,7 +1931,7 @@ export default function NewClient() {
                     <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white">
                       <Icon name="approve" className="h-3 w-3" />
                     </span>
-                    Pricing added ({savedPricings.length})
+                    Rate Card Added ({savedPricings.length})
                   </span>
                 )}
                 <button
@@ -1933,6 +1939,11 @@ export default function NewClient() {
                   onClick={() => {
                     setPricingSource('')
                     setPricingNameDraft('')
+                    setPricingModes([])
+                    setRcType('')
+                    setRcTypeOther('')
+                    setPricingDescription('')
+                    setPricingIntra('yes')
                     setShowNamePricing(true)
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-sm font-medium transition-colors ${
@@ -1940,7 +1951,7 @@ export default function NewClient() {
                   }`}
                 >
                   <Icon name="plus" className="h-3.5 w-3.5" />
-                  {savedPricings.length > 0 ? 'Add another pricing' : 'Add pricing'}
+                  {savedPricings.length > 0 ? 'Add another Rate Card' : 'Add Rate Card'}
                 </button>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-slate-500">
@@ -1976,7 +1987,7 @@ export default function NewClient() {
               </div>
             </div>
             {savedPricings.length === 0 ? (
-              <div className="border-t border-slate-100 px-5 py-8 text-center text-sm text-slate-400">No pricings yet — click Add pricing.</div>
+              <div className="border-t border-slate-100 px-5 py-8 text-center text-sm text-slate-400">No rate cards yet — click Add Rate Card.</div>
             ) : (
               <div className="space-y-3 border-t border-slate-100 p-4">
                 {savedPricings.map((p, i) => (
@@ -1989,6 +2000,7 @@ export default function NewClient() {
                     onEdit={() => {
                       if (p.kind !== 'rate-card' && !p.regions) return
                       setEditingPricingId(p.id)
+                      setPricingModes(p.modes ?? [])
                       if (p.kind === 'rate-card') {
                         setRateCardStep('rates')
                       } else {
@@ -2117,19 +2129,20 @@ export default function NewClient() {
 
           {showNamePricing && (
             <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4" onClick={() => setShowNamePricing(false)}>
-              <div className="w-full max-w-sm rounded-2xl bg-white shadow-soft" onClick={(e) => e.stopPropagation()}>
+              <div className="w-full max-w-md rounded-2xl bg-white shadow-soft" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-3.5">
                   <div>
-                    <h3 className="text-base font-semibold text-slate-900">Name this pricing</h3>
+                    <h3 className="text-base font-semibold text-slate-900">Add Rate Card</h3>
+                    <p className="mt-0.5 text-xs text-slate-500">Step 1 of 2 · Basic details</p>
                   </div>
                   <button type="button" onClick={() => setShowNamePricing(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Close">
                     ×
                   </button>
                 </div>
-                <div className="px-5 py-4">
+                <div className="space-y-3.5 p-4">
                   <label className="block">
-                    <span className="mb-1.5 block text-xs font-medium text-slate-600">
-                      Pricing name <span className="text-brand-orange-dark">*</span>
+                    <span className="mb-1 block text-xs font-medium text-slate-600">
+                      Name <span className="text-brand-orange-dark">*</span>
                     </span>
                     <input
                       type="text"
@@ -2137,26 +2150,81 @@ export default function NewClient() {
                       maxLength={60}
                       value={pricingNameDraft}
                       onChange={(e) => setPricingNameDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && pricingNameDraftTrim && !pricingNameError) {
-                          setPendingPricingName(pricingNameDraftTrim)
-                          setShowNamePricing(false)
-                          setShowAddPricing(true)
-                        }
-                      }}
                       placeholder="e.g. Pharma lanes"
-                      className={`w-full rounded-xl border bg-slate-50/60 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline focus:outline-2 ${pricingNameError ? 'border-rose-300 focus:outline-rose-300' : 'border-slate-200 focus:outline-brand-orange/40'}`}
+                      className={`w-full rounded-lg border bg-slate-50/60 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline focus:outline-2 ${pricingNameError ? 'border-rose-300 focus:outline-rose-300' : 'border-slate-200 focus:outline-brand-orange/40'}`}
                     />
                     {pricingNameError && <p className="mt-1 text-xs font-medium text-rose-500">{pricingNameError}</p>}
                   </label>
+                  <div>
+                    <span className="mb-1 block text-xs font-medium text-slate-600">
+                      Type <span className="text-brand-orange-dark">*</span>
+                    </span>
+                    <div className="flex gap-2">
+                      <select
+                        value={rcType}
+                        onChange={(e) => setRcType(e.target.value)}
+                        className={`min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm focus:bg-white focus:outline focus:outline-2 focus:outline-brand-orange/40 ${rcType === 'Other' ? 'w-44 shrink-0' : 'w-full'} ${rcType ? 'text-slate-800' : 'text-slate-400'}`}
+                      >
+                        <option value="">Select type</option>
+                        <option value="General">General</option>
+                        {RATE_CARD_TYPE_GROUPS.map((g) => (
+                          <optgroup key={g.label} label={g.label}>
+                            {g.types.map((t) => <option key={t} value={t}>{t}</option>)}
+                          </optgroup>
+                        ))}
+                        <option value="Other">Other</option>
+                      </select>
+                      {rcType === 'Other' && (
+                        <input
+                          type="text"
+                          autoFocus
+                          value={rcTypeOther}
+                          onChange={(e) => setPricingTypeOther(e.target.value.slice(0, 30))}
+                          placeholder="Write the type"
+                          className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline focus:outline-2 focus:outline-brand-orange/40"
+                        />
+                      )}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="mb-1.5 block text-xs font-medium text-slate-600">
+                      Modes <span className="text-brand-orange-dark">*</span>
+                    </span>
+                    <ModeSelect value={pricingModes} onChange={setPricingModes} />
+                    <p className="mt-1.5 text-xs text-slate-400">Pick every transport mode this rate card applies to.</p>
+                  </div>
+                  <div>
+                    <span className="mb-1.5 block text-xs font-medium text-slate-600">Intra-city rate</span>
+                    <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-sm font-medium">
+                      {[['Yes', 'yes'], ['No', 'no']].map(([l, v]) => (
+                        <button key={v} type="button" onClick={() => setPricingIntra(v)} className={`rounded-md px-5 py-1.5 ${pricingIntra === v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>{l}</button>
+                      ))}
+                    </div>
+                    <p className="mt-1.5 text-xs text-slate-400">Applies when pickup and delivery are in the same city.</p>
+                  </div>
+                  <label className="block">
+                    <span className="mb-1 flex items-center justify-between text-xs font-medium text-slate-600">
+                      <span>
+                        Description
+                      </span>
+                      <span className="font-normal text-slate-400">{pricingDescription.length}/120</span>
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={pricingDescription}
+                      onChange={(e) => setPricingDescription(e.target.value.slice(0, 120))}
+                      placeholder="Who this card is for"
+                      className="w-full resize-none rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline focus:outline-2 focus:outline-brand-orange/40"
+                    />
+                  </label>
                 </div>
                 <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-3">
-                  <button type="button" onClick={() => setShowNamePricing(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                  <button type="button" onClick={() => setShowNamePricing(false)} className="rounded-xl px-4 py-2 text-sm font-medium text-slate-500 hover:bg-slate-100">
                     Cancel
                   </button>
                   <button
                     type="button"
-                    disabled={!pricingNameDraftTrim || !!pricingNameError}
+                    disabled={!(!!pricingNameDraftTrim && !pricingNameError && !!pricingTypeValue && pricingModes.length > 0)}
                     onClick={() => {
                       setPendingPricingName(pricingNameDraftTrim)
                       setShowNamePricing(false)
@@ -2164,7 +2232,7 @@ export default function NewClient() {
                     }}
                     className="rounded-xl bg-brand-orange px-5 py-2 text-sm font-medium text-white shadow-soft hover:bg-brand-orange-dark disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    Continue
+                    Next
                   </button>
                 </div>
               </div>
@@ -2176,18 +2244,12 @@ export default function NewClient() {
               <div className="w-full max-w-xl rounded-2xl bg-white shadow-soft" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-3.5">
                   <div>
-                    <h3 className="text-base font-semibold text-slate-900">Add pricing</h3>
-                    <p className="mt-0.5 text-xs text-slate-500">How do you want to set this client's regions and rates?</p>
+                    <h3 className="text-base font-semibold text-slate-900">Add Rate Card</h3>
+                    <p className="mt-0.5 text-xs text-slate-500">Step 2 of 2 · How do you want to set this client's regions and rates?</p>
                   </div>
                   <button type="button" onClick={() => setShowAddPricing(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Close">
                     ×
                   </button>
-                </div>
-                <div className="border-b border-slate-100 px-5 py-3">
-                  <span className="mb-1.5 block text-xs font-medium text-slate-600">
-                    Modes <span className="text-brand-orange-dark">*</span>
-                  </span>
-                  <ModeSelect value={pricingModes} onChange={setPricingModes} />
                 </div>
                 <div className="grid gap-3 p-5 sm:grid-cols-2">
                   {PRICING_SOURCES.map((o) => (
@@ -2211,7 +2273,7 @@ export default function NewClient() {
                 <div className="flex justify-end border-t border-slate-100 px-5 py-3">
                   <button
                     type="button"
-                    disabled={!pricingSource || pricingModes.length === 0}
+                    disabled={!pricingSource}
                     onClick={() => {
                       setShowAddPricing(false)
                       if (pricingSource === 'rate-cards') {
@@ -2223,7 +2285,7 @@ export default function NewClient() {
                         setCustomRegions([])
                         setCustomRegionOverrides({})
                         setUnmappedDefaultRate('')
-                        setIntraRate('')
+                        setIntraRate(pricingIntra === 'no' ? null : '')
                         setIntraByRegion({})
                         setRegionFlowStep('map')
                       }
@@ -2231,7 +2293,7 @@ export default function NewClient() {
                         setCustomRegions(buildStandardRegionsFromSheet(freshRegionId))
                         setCustomRegionOverrides({})
                         setUnmappedDefaultRate('')
-                        setIntraRate(String(RATE_CARDS.find((c) => c.code === 'LTS001')?.intraRate ?? ''))
+                        setIntraRate(pricingIntra === 'no' ? null : String(RATE_CARDS.find((c) => c.code === 'LBS001')?.intraRate ?? ''))
                         setIntraByRegion({})
                         setRegionFlowStep('map')
                       }
@@ -2334,6 +2396,8 @@ export default function NewClient() {
       />
 
       <ClientRateCardFlow
+        modes={pricingModes}
+        onModesChange={setPricingModes}
         tier={tier}
         preselectCode={rateCardPreselect}
         step={rateCardStep}
@@ -2363,7 +2427,7 @@ export default function NewClient() {
             grid: computeRateCardGrid(card, discount, edits),
           }
           setSavedPricings((rows) =>
-            editingPricingId ? rows.map((r) => (r.id === editingPricingId ? { ...r, ...row, source: r.source ?? row.source, version: r.version + 1 } : r)) : [...rows, { ...row, ...newPricingNameFields(), id: Date.now(), version: 1, fresh: true }],
+            editingPricingId ? rows.map((r) => (r.id === editingPricingId ? { ...r, ...row, modes: pricingModes, source: r.source ?? row.source, version: r.version + 1 } : r)) : [...rows, { ...row, ...newPricingNameFields(), id: Date.now(), version: 1, fresh: true }],
           )
           setEditingPricingId(null)
           setPricingModes([])
@@ -2371,6 +2435,8 @@ export default function NewClient() {
       />
 
       <ClientRegionFlow
+        modes={pricingModes}
+        onModesChange={setPricingModes}
         step={regionFlowStep}
         setStep={(v) => {
           setRegionFlowStep(v)
@@ -2390,7 +2456,7 @@ export default function NewClient() {
         onUseRateCard={() => {
           setEditingPricingId(null)
           setRegionFlowStep('')
-          setRateCardPreselect('LTS001')
+          setRateCardPreselect('LBS001')
           setRateCardStep('pick')
         }}
         onSavePricing={() => {
@@ -2419,7 +2485,7 @@ export default function NewClient() {
             intraByRegion: intraRate === null ? {} : Object.fromEntries(Object.entries(intraByRegion).filter(([, v]) => v !== '').map(([k, v]) => [k, Number(v)])),
           }
           setSavedPricings((rows) =>
-            editingPricingId ? rows.map((r) => (r.id === editingPricingId ? { ...r, ...row, version: r.version + 1 } : r)) : [...rows, { ...row, ...newPricingNameFields(), id: Date.now(), version: 1, fresh: true }],
+            editingPricingId ? rows.map((r) => (r.id === editingPricingId ? { ...r, ...row, modes: pricingModes, version: r.version + 1 } : r)) : [...rows, { ...row, ...newPricingNameFields(), id: Date.now(), version: 1, fresh: true }],
           )
           setEditingPricingId(null)
           setPricingModes([])

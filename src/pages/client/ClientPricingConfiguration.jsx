@@ -26,8 +26,8 @@ import {
   isChargeRuleValid,
   matrixArrayToObject,
 } from '../../data/pricing.js'
-import { ACTIVE_CLIENTS_SEED, PENDING_CLIENTS_SEED, EXTRA_PRICINGS_BY_CLIENT } from '../../data/clients.js'
-import { RATE_CARDS_SEED, INDUSTRY_CODES, slugFromCode } from '../../data/rateCards.js'
+import { ACTIVE_CLIENTS_SEED, PENDING_CLIENTS_SEED, EXTRA_PRICINGS_BY_CLIENT, clientPricings } from '../../data/clients.js'
+import { RATE_CARDS_SEED, INDUSTRY_CODES, slugFromCode, RATE_CARD_TYPE_GROUPS } from '../../data/rateCards.js'
 import {
   STATE_CITY_DIRECTORY,
   buildRegionsFromStandard,
@@ -283,10 +283,6 @@ const cleanName = (v) => v.replace(/\s+/g, '_').replace(/[^A-Za-z0-9_]/g, '').re
 // Rate card codes are 3 letters + 3 numbers (ABC123). Created from the name:
 // its first three letters, then the next free number for those letters.
 const CODE_RE = /^[A-Z]{3}[0-9]{3}$/
-const RATE_CARD_TYPE_GROUPS = [
-  { label: 'Industry', types: ['Government', 'Pharma', 'FMCG', 'E-commerce', 'Retail', 'Electronics', 'Home Appliances', 'Automotive', 'Apparel & Fashion', 'Industrial & Engineering', 'Books & Stationery', 'Furniture'] },
-  { label: 'Sales based', types: ['Standard Sales', 'Temporary Sales', 'Seasonal / Festive Sales', 'Key Account Sales', 'Bulk / Volume Sales', 'One-time / Spot Sales', 'Franchise Sales'] },
-]
 const autoCode = (name, cards) => {
   const letters = name.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 3).padEnd(3, 'X')
   if (!/[A-Za-z]/.test(name)) return ''
@@ -337,14 +333,15 @@ function pricingsFor(client) {
     ? {
         id: 'base',
         label: `Custom regions · ${pp.customRegions.length} regions`,
+        type: 'Custom',
         regions: pp.customRegions,
         zones: pp.customRegions.map((r) => r.name),
         grid: pp.customRegions.map((o) => pp.customRegions.map((d) => pp.customRegionOverrides?.[`${o.id}|${d.id}`] ?? (pp.unmappedDefaultRate !== '' ? pp.unmappedDefaultRate : '—'))),
       }
-    : { id: 'base', label: 'Standard rates', regions: null, zones: ALL_ZONES, grid: ALL_ZONES.map((o) => ALL_ZONES.map((d) => client.matrix?.[o]?.[d])) }
+    : { id: 'base', label: 'Standard rates', type: 'General', regions: null, zones: ALL_ZONES, grid: ALL_ZONES.map((o) => ALL_ZONES.map((d) => client.matrix?.[o]?.[d])) }
   const extras = (EXTRA_PRICINGS_BY_CLIENT[client.name] ?? []).map((x, i) => {
     const card = RATE_CARDS.find((c) => c.code === x.cardCode)
-    return { id: `extra-${i}`, label: `${card.name}${x.discount ? ` · ${x.discount}% off` : ''}`, regions: null, zones: REGIONS.map((r) => r.name), grid: computeRateCardGrid(card, x.discount, {}) }
+    return { id: `extra-${i}`, label: `${card.name}${x.discount ? ` · ${x.discount}% off` : ''}`, type: card.type, regions: card.regions ?? null, zones: card.zones ?? REGIONS.map((r) => r.name), grid: computeRateCardGrid(card, x.discount, {}) }
   })
   return [base, ...extras]
 }
@@ -637,6 +634,7 @@ export default function ClientPricingConfiguration() {
     Object.fromEntries(RATE_CARDS_SEED.map((c) => [c.id, c.isGeneral ? RATE_CARD_HISTORY_SEED : []])),
   )
   const [expandedRateCardId, setExpandedRateCardId] = useState(null)
+  const [tierEdit, setTierEdit] = useState(null) // null | { Bronze: '0', ... } while editing Tier Discounts
   const [rateCardSearch, setRateCardSearch] = useState('')
   const [showCreateRateCardModal, setShowCreateRateCardModal] = useState(false)
   const [createStep, setCreateStep] = useState('details') // 'details' | 'source' | 'source-existing'
@@ -709,7 +707,7 @@ export default function ClientPricingConfiguration() {
   }
 
   function goToSourceStep() {
-    if (!codeValid || !typeValue || !newCardName.trim() || !newCardDescription.trim() || newCardModes.length === 0 || codeTaken) return
+    if (!codeValid || !typeValue || !newCardName.trim() || newCardModes.length === 0 || codeTaken) return
     setRcSource('')
     setCreateStep('source')
   }
@@ -732,7 +730,7 @@ export default function ClientPricingConfiguration() {
     const code = newCardCode.trim().toUpperCase()
     const name = newCardName.trim()
     const description = newCardDescription.trim()
-    if (!code || !name || !description) return
+    if (!code || !name) return
     const id = slugFromCode(code) || slugFromCode(name)
     if (rateCards.some((c) => c.id === id)) return
     const matrixRows = sourceMatrix.map((row) => [...row])
@@ -799,7 +797,7 @@ export default function ClientPricingConfiguration() {
     const name = newCardName.trim()
     const description = newCardDescription.trim()
     const id = slugFromCode(code) || slugFromCode(name)
-    if (!code || !name || !description || rateCards.some((c) => c.id === id)) return
+    if (!code || !name || rateCards.some((c) => c.id === id)) return
     const dflt = Number(newDefaultRate) > 0 ? Number(newDefaultRate) : ''
     const rows = newRegions.map((o) =>
       newRegions.map((d) => {
@@ -835,7 +833,6 @@ export default function ClientPricingConfiguration() {
   const [newChargeRule, setNewChargeRule] = useState(() => emptyChargeRule('flat_per_awb'))
   const [clientPricingSearch, setClientPricingSearch] = useState('')
   const [clientPricingPopup, setClientPricingPopup] = useState(null) // { client, pricing, kind: 'mapping' | 'rates' }
-  const [expandedPricingClient, setExpandedPricingClient] = useState(null)
   const [editingChargeIndex, setEditingChargeIndex] = useState(null)
   const [editChargeName, setEditChargeName] = useState('')
   const [editChargeRule, setEditChargeRule] = useState(null)
@@ -1359,13 +1356,13 @@ export default function ClientPricingConfiguration() {
                   <button key={l} type="button" onClick={() => setNewCardIntra(v)} className={`rounded-md px-5 py-1.5 ${newCardIntra === v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>{l}</button>
                 ))}
               </div>
-              <p className="mt-1.5 text-xs text-slate-400">Applies when pickup and delivery are in the same city. Starts at ₹4/kg (Standard), change it later.</p>
+              <p className="mt-1.5 text-xs text-slate-400">Applies when pickup and delivery are in the same city.</p>
             </div>
 
             <div>
               <span className="mb-1 flex items-center justify-between text-xs font-medium text-slate-600">
                 <span>
-                  Description <span className="text-brand-orange-dark">*</span>
+                  Description
                 </span>
                 <span className="font-normal tabular-nums text-slate-400">{newCardDescription.length}/120</span>
               </span>
@@ -1386,7 +1383,7 @@ export default function ClientPricingConfiguration() {
               <button
                 type="button"
                 onClick={goToSourceStep}
-                disabled={!codeValid || !typeValue || !newCardName.trim() || !newCardDescription.trim() || newCardModes.length === 0 || codeTaken}
+                disabled={!codeValid || !typeValue || !newCardName.trim() || newCardModes.length === 0 || codeTaken}
                 className="rounded-lg bg-brand-orange px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-orange-dark disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
@@ -1618,21 +1615,6 @@ export default function ClientPricingConfiguration() {
 
       {tab === 'client-pricing' && (
         <div className="space-y-6">
-        <div className={`px-5 py-4 ${card}`}>
-          <h2 className="text-sm font-semibold text-slate-900">Tier Discounts</h2>
-          <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-            {Object.entries(TIER_DISCOUNTS).map(([tier, discount]) => (
-              <div key={tier} className="rounded-xl border border-slate-200/80 px-3 py-2.5">
-                <div className="flex items-center justify-between">
-                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${TIER_BADGE[tier]}`}>{tier}</span>
-                  <span className="text-base font-semibold tabular-nums text-slate-900">{discount}%</span>
-                </div>
-                <p className="mt-1 text-[11px] text-slate-500">{TIER_VOLUME_BANDS[tier]} / month</p>
-              </div>
-            ))}
-          </div>
-        </div>
-
           <div className="space-y-3">
               <section className={`overflow-hidden ${card}`}>
                 <div className="border-b border-slate-100 bg-slate-50/60 px-5 py-4">
@@ -1652,66 +1634,46 @@ export default function ClientPricingConfiguration() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-slate-100 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                        <th className="px-5 py-3">Client name</th>
-                        <th className="px-3 py-3">Tier</th>
-                        <th className="px-5 py-3">Pricing details</th>
+                        <th className="whitespace-nowrap px-4 py-3">Client name</th>
+                        <th className="whitespace-nowrap px-3 py-3">Rate Card Name</th>
+                        <th className="px-3 py-3">Type</th>
+                        <th className="whitespace-nowrap px-3 py-3">Modes</th>
+                        <th className="px-3 py-3">View</th>
                       </tr>
                     </thead>
                     <tbody>
                       {pricingClientResults.slice(0, 100).map((c) => {
                         const ps = pricingsFor(c)
-                        const open = expandedPricingClient === c.id
-                        const btn = 'inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-brand-orange/40 hover:text-brand-orange-dark'
+                        const btn = 'inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:border-brand-orange/40 hover:text-brand-orange-dark'
                         const pair = (p) => (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <button type="button" onClick={() => setClientPricingPopup({ client: c, pricing: p, kind: 'mapping' })} className={btn}>
-                              <Icon name="route" className="h-3.5 w-3.5" />
-                              Region Mapping
-                            </button>
+                          <div className="flex items-center gap-2 whitespace-nowrap">
                             <button type="button" onClick={() => setClientPricingPopup({ client: c, pricing: p, kind: 'rates' })} className={btn}>
                               <Icon name="grid" className="h-3.5 w-3.5" />
                               Rate Card
+                            </button>
+                            <button type="button" onClick={() => setClientPricingPopup({ client: c, pricing: p, kind: 'mapping' })} className={btn}>
+                              <Icon name="route" className="h-3.5 w-3.5" />
+                              Region Mapping
                             </button>
                           </div>
                         )
                         return (
                           <Fragment key={c.id}>
-                            <tr className={`${open ? '' : 'border-b border-slate-50'} last:border-0`}>
-                              <td className="px-5 py-3 font-medium text-slate-800">{c.name}</td>
-                              <td className="px-3 py-3">
-                                {c.tier ? <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${TIER_BADGE[c.tier]}`}>{c.tier}</span> : <span className="text-slate-400">—</span>}
-                              </td>
-                              <td className="px-5 py-3">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  {pair(ps[0])}
-                                  {ps.length > 1 && (
-                                    <button type="button" onClick={() => setExpandedPricingClient(open ? null : c.id)} className="rounded-full bg-brand-orange/10 px-2.5 py-1 text-xs font-semibold text-brand-orange-dark hover:bg-brand-orange/20" title={open ? 'Hide other pricings' : 'Show all pricings'}>
-                                      {open ? 'Hide' : `+${ps.length - 1}`}
-                                    </button>
-                                  )}
-                                </div>
-                              </td>
-                            </tr>
-                            {open && (
-                              <tr className="border-b border-slate-50 bg-slate-50/60">
-                                <td colSpan={3} className="px-5 py-3">
-                                  <div className="space-y-2">
-                                    {ps.map((p) => (
-                                      <div key={p.id} className="grid grid-cols-[14rem_1fr] items-center gap-3">
-                                        <span className="truncate text-xs font-medium text-slate-600">{p.label}</span>
-                                        {pair(p)}
-                                      </div>
-                                    ))}
-                                  </div>
-                                </td>
+                            {ps.map((p, i) => (
+                              <tr key={p.id} className={i === ps.length - 1 ? 'border-b border-slate-100 last:border-0' : ''}>
+                                <td className="px-4 py-2.5 font-medium text-slate-800">{i === 0 ? c.name : ''}</td>
+                                <td className="whitespace-nowrap px-3 py-2.5 text-xs font-medium text-slate-700">{p.label}</td>
+                                <td className="whitespace-nowrap px-3 py-2.5">{p.type ? <span className="rounded-full bg-brand-orange/10 px-2 py-0.5 text-[11px] font-medium text-brand-orange-dark">{p.type}</span> : <span className="text-slate-400">—</span>}</td>
+                                <td className="px-3 py-2.5"><ModeTags modes={clientPricings(c)[i]?.modes ?? ['Surface']} className="flex-nowrap whitespace-nowrap" /></td>
+                                <td className="px-3 py-2.5">{pair(p)}</td>
                               </tr>
-                            )}
+                            ))}
                           </Fragment>
                         )
                       })}
                       {pricingClientResults.length === 0 && (
                         <tr>
-                          <td colSpan={3} className="px-5 py-8 text-center text-xs text-slate-400">No clients match “{clientPricingSearch.trim()}”.</td>
+                          <td colSpan={5} className="px-5 py-8 text-center text-xs text-slate-400">No clients match “{clientPricingSearch.trim()}”.</td>
                         </tr>
                       )}
                     </tbody>
@@ -1720,6 +1682,58 @@ export default function ClientPricingConfiguration() {
                 {pricingClientResults.length > 100 && <p className="border-t border-slate-100 px-5 py-2.5 text-[11px] text-slate-400">Showing the first 100 of {pricingClientResults.length} — search to narrow.</p>}
               </section>
           </div>
+
+        <div className={`px-5 py-4 ${card}`}>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold text-slate-900">Tier Discounts</h2>
+            {tierEdit ? (
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => setTierEdit(null)} className="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100">Cancel</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    Object.keys(TIER_DISCOUNTS).forEach((t) => { TIER_DISCOUNTS[t] = Number(tierEdit[t]) || 0 })
+                    setTierEdit(null)
+                  }}
+                  className="rounded-lg bg-brand-orange px-3 py-1.5 text-xs font-medium text-white shadow-soft hover:bg-brand-orange-dark"
+                >
+                  Save
+                </button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setTierEdit(Object.fromEntries(Object.entries(TIER_DISCOUNTS).map(([t, d]) => [t, String(d)])))} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-brand-orange/40 hover:text-brand-orange-dark">
+                <Icon name="edit" className="h-3.5 w-3.5" />
+                Edit
+              </button>
+            )}
+          </div>
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            {Object.entries(TIER_DISCOUNTS).map(([tier, discount]) => (
+              <div key={tier} className="rounded-xl border border-slate-200/80 px-3 py-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${TIER_BADGE[tier]}`}>{tier}</span>
+                  {tierEdit ? (
+                    <span className="relative">
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.5"
+                        value={tierEdit[tier]}
+                        onChange={(e) => setTierEdit((t) => ({ ...t, [tier]: e.target.value === '' ? '' : String(Math.min(100, Math.max(0, Number(e.target.value) || 0))) }))}
+                        className="w-20 rounded-lg border border-slate-200 bg-white py-1 pl-2 pr-6 text-right text-sm font-semibold tabular-nums text-slate-900 focus:outline focus:outline-2 focus:outline-brand-orange/40"
+                      />
+                      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400">%</span>
+                    </span>
+                  ) : (
+                    <span className="text-base font-semibold tabular-nums text-slate-900">{discount}%</span>
+                  )}
+                </div>
+                <p className="mt-1 text-[11px] text-slate-500">{TIER_VOLUME_BANDS[tier]} / month</p>
+              </div>
+            ))}
+          </div>
+        </div>
         </div>
       )}
 

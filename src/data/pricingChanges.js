@@ -97,9 +97,9 @@ function rateCardPricing(code, name, modes, discount) {
 }
 addPricingChange({
   clientId: 'nykaa', clientName: 'Nykaa', raisedBy: 'Sonal Kapoor', raisedAt: '1 hour ago',
-  pricing: rateCardPricing('EXP001', 'Nykaa Air Express', ['Air'], 5),
+  pricing: rateCardPricing('LBA001', 'Nykaa Air Express', ['Air'], 5),
 })
 addPricingChange({
   clientId: 'oriflame', clientName: 'Oriflame', raisedBy: 'Sonal Kapoor', raisedAt: '3 hours ago', stage: PRICING_CHANGE_STAGE.FINANCE,
-  pricing: rateCardPricing('ECO001', 'Oriflame Festive Surface', ['Surface', 'Rail'], 8),
+  pricing: rateCardPricing('LFS001', 'Oriflame Festive Surface', ['Surface', 'Rail'], 8),
 })

@@ -583,17 +583,17 @@ export function clientCodeFor(clientId, groupNameOf = () => '') {
 // pricing"). Each is a standard rate card plus the flat discount negotiated.
 export const EXTRA_PRICINGS_BY_CLIENT = {
   Lenskart: [
-    { cardCode: 'ENT001', discount: 5, modes: ['Surface'] },
-    { cardCode: 'EXP001', discount: 0, modes: ['Air'] },
+    { cardCode: 'LBS001', discount: 5, modes: ['Surface'] },
+    { cardCode: 'LBA001', discount: 0, modes: ['Air'] },
   ],
-  Nykaa: [{ cardCode: 'ECO001', discount: 10, modes: ['Surface', 'Rail'] }],
+  Nykaa: [{ cardCode: 'LFS001', discount: 10, modes: ['Surface', 'Rail', 'Air', 'Water/Other'] }],
 }
 
 // Every pricing attached to a client with the modes it covers — saved by
 // onboarding, or the demo default (Surface) plus the extras above.
 const MODE_OVERRIDES = {}
 // Demo: a card's intra-city rate with the client's discount applied.
-const INTRA_BY_CARD = { ENT001: 3.5, EXP001: 6, ECO001: 3.5 }
+const INTRA_BY_CARD = { LBS001: 4, LBR001: 4, LBA001: 4, LFS001: 4 }
 const intraFor = (x) => Math.round((INTRA_BY_CARD[x.cardCode] ?? 4) * (1 - (x.discount || 0) / 100) * 100) / 100
 export const pricingKey = (p) => `${p.name}|${p.cardCode ?? ''}`
 // Edit which modes one pricing covers (from Client Configuration > Pricing Settings).

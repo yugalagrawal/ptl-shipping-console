@@ -13,7 +13,7 @@ const SOURCE_LABEL = { 'rate-card': 'Standard rate card', 'standard-regions': 'S
 function gridFor(client, p) {
   if (p.grid?.length && p.regionNames?.length) return { zones: p.regionNames, grid: p.grid }
   const card = p.source === 'rate-card' ? RATE_CARDS.find((c) => c.code === p.cardCode) : null
-  if (card) return { zones: REGIONS.map((r) => r.name), grid: computeRateCardGrid(card, p.discount ?? 0, {}) }
+  if (card) return { zones: card.zones ?? REGIONS.map((r) => r.name), grid: computeRateCardGrid(card, p.discount ?? 0, {}) }
   if (client.matrix) return { zones: ZONES, grid: ZONES.map((o) => ZONES.map((d) => client.matrix?.[o]?.[d])) }
   return null
 }

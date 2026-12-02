@@ -73,7 +73,7 @@ const FieldGrid = ({ children, cols = 'lg:grid-cols-5' }) => <div className={`gr
 function rateGridFor(client, p) {
   const card = p.source === 'rate-card' ? RATE_CARDS.find((c) => c.code === p.cardCode) : null
   if (card) {
-    const zones = REGIONS.map((r) => r.name)
+    const zones = card.zones ?? REGIONS.map((r) => r.name)
     return { zones, grid: computeRateCardGrid(card, p.discount ?? 0, {}) }
   }
   return { zones: ZONES, grid: ZONES.map((o) => ZONES.map((d) => client.matrix?.[o]?.[d])) }
