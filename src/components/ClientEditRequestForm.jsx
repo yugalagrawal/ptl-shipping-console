@@ -138,7 +138,7 @@ export default function ClientEditRequestForm({ client, onCancel, onSubmitted })
       if (cft[t] !== orig.cft[t]) out.push({ id: `billing.cft:${t}`, section: 'billing', sectionLabel: SECTION_LABEL.billing, kind: 'update', fieldId: `cft:${t}`, label: `Volumetric factor · ${t} (1 CFT = Kg)`, from: orig.cft[t], to: cft[t], undo: () => setCft((c) => ({ ...c, [t]: orig.cft[t] })) })
     })
     billAdds.forEach((b) => out.push({ id: `billdoc.${b.id}`, section: 'billing', sectionLabel: SECTION_LABEL.billing, kind: 'add', label: `Billing document · ${b.type}`, from: '', text: b.fileName, to: { type: b.type, fileName: b.fileName }, undo: () => setBillAdds((r) => r.filter((x) => x.id !== b.id)) }))
-    pricingAdds.forEach((p) => out.push({ id: `pricing.${p._id}`, section: 'pricing', sectionLabel: SECTION_LABEL.pricing, kind: 'add', label: 'New pricing', from: '', text: `${p.name} · ${p.modes.join(', ')}${p.intraRate != null ? ` · Intra ₹${p.intraRate}/kg` : ''}`, to: { ...p, _id: undefined }, undo: () => setPricingAdds((r) => r.filter((x) => x._id !== p._id)) }))
+    pricingAdds.forEach((p) => out.push({ id: `pricing.${p._id}`, section: 'pricing', sectionLabel: SECTION_LABEL.pricing, kind: 'add', label: 'New rate card', from: '', text: `${p.name} · ${p.modes.join(', ')}${p.intraRate != null ? ` · Intra ₹${p.intraRate}/kg` : ''}`, to: { ...p, _id: undefined }, undo: () => setPricingAdds((r) => r.filter((x) => x._id !== p._id)) }))
     Object.entries(kycReplace).forEach(([type, f]) => out.push({ id: `kyc.${type}`, section: 'documents', sectionLabel: SECTION_LABEL.documents, kind: 'add', label: `${type} · replaced`, from: '', to: { type, fileName: f.name }, undo: () => setKycReplace((m) => { const n = { ...m }; delete n[type]; return n }) }))
     kycNew.forEach((k) => out.push({ id: `kyc.new.${k.id}`, section: 'documents', sectionLabel: SECTION_LABEL.documents, kind: 'add', label: 'New document', from: '', to: { type: k.type, fileName: k.file?.name ?? '' }, undo: () => setKycNew((r) => r.filter((x) => x.id !== k.id)) }))
     return out
@@ -400,12 +400,12 @@ export default function ClientEditRequestForm({ client, onCancel, onSubmitted })
               {pricingAdds.length > 0 && (
                 <span className="inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-3.5 py-1.5 text-sm font-semibold text-emerald-700 ring-1 ring-emerald-200">
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white"><Icon name="approve" className="h-3 w-3" /></span>
-                  Pricing added ({pricingAdds.length})
+                  Rate card added ({pricingAdds.length})
                 </span>
               )}
               <button type="button" onClick={() => setAddingPricing(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-brand-orange-dark transition-colors hover:bg-orange-50">
                 <Icon name="plus" className="h-3.5 w-3.5" />
-                {pricingAdds.length > 0 ? 'Add another pricing' : 'Add pricing'}
+                {pricingAdds.length > 0 ? 'Add another rate card' : 'Add rate card'}
               </button>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-slate-500">

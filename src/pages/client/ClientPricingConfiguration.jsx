@@ -1398,8 +1398,8 @@ export default function ClientPricingConfiguration() {
           <div className="w-full max-w-xl rounded-2xl bg-white shadow-soft" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-3.5">
               <div>
-                <h3 className="text-base font-semibold text-slate-900">Add pricing</h3>
-                <p className="mt-0.5 text-xs text-slate-500">How do you want to set this rate card's regions and rates?</p>
+                <h3 className="text-base font-semibold text-slate-900">Create rate card</h3>
+                <p className="mt-0.5 text-xs text-slate-500">Step 2 of 2 · How do you want to set this rate card's regions and rates?</p>
               </div>
               <button type="button" onClick={() => setShowCreateRateCardModal(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Close">
                 ×

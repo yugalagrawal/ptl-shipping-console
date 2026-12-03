@@ -86,7 +86,7 @@ function SalesReviewPanel({ client, canApprove, onApproveOnboarding, onApprovePr
       ) : confirm ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
           <p className="text-sm text-slate-600">
-            {confirm === 'onboarding' ? 'Approve these onboarding details? You will review pricing next.' : 'Send this pricing to Finance Admin for approval?'}
+            {confirm === 'onboarding' ? 'Approve these onboarding details? You will review pricing next.' : 'Send these rate cards to Finance Admin for approval?'}
           </p>
           <div className="flex gap-2">
             <button type="button" onClick={() => setConfirm(null)} className="rounded-lg px-3 py-2 text-xs font-medium text-slate-500 hover:bg-white">
@@ -381,7 +381,7 @@ function PricingChangeRow({ c, canSales, canFinance, open, onToggle, onDecided }
         <ClientTile name={c.clientName} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium text-slate-900">{c.clientName}</div>
-          <div className="mt-0.5 text-xs text-slate-400">New pricing “{p.name}” · {p.modes.join(', ')} · by {c.raisedBy} · {c.raisedAt}</div>
+          <div className="mt-0.5 text-xs text-slate-400">New rate card “{p.name}” · {p.modes.join(', ')} · by {c.raisedBy} · {c.raisedAt}</div>
         </div>
         <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${PRICING_CHANGE_BADGE[c.stage]}`}>{PRICING_CHANGE_LABEL[c.stage]}</span>
         <Icon name="chevron" className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : '-rotate-90'}`} />
@@ -435,13 +435,13 @@ function PricingChangeRow({ c, canSales, canFinance, open, onToggle, onDecided }
             ) : (
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => { stageSales ? approvePricingAtSales(c.id) : approvePricingAtFinance(c.id); onDecided() }} className="rounded-xl bg-brand-orange px-4 py-2.5 text-sm font-medium text-white shadow-soft transition-colors hover:bg-brand-orange-dark">
-                  {stageSales ? 'Approve & send to Finance' : 'Approve & add pricing'}
+                  {stageSales ? 'Approve & send to Finance' : 'Approve & add rate card'}
                 </button>
                 <button type="button" onClick={() => setCorrecting(true)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50">Request correction</button>
               </div>
             )
           ) : open_ ? (
-            <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">Awaiting {stageSales ? 'Sales Admin' : 'Finance Admin'} review — the pricing joins the client only after both approve.</p>
+            <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">Awaiting {stageSales ? 'Sales Admin' : 'Finance Admin'} review — the rate card joins the client only after both approve.</p>
           ) : null}
         </div>
       )}

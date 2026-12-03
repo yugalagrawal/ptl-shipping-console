@@ -968,7 +968,7 @@ export default function NewClient() {
   const pricingTitle = (p) => (p.isDefault ? p.pricingName || defaultPricingName : p.pricingName)
   const takenPricingNames = savedPricings.map((p) => pricingTitle(p).trim().toLowerCase())
   const pricingNameDraftTrim = pricingNameDraft.trim()
-  const pricingNameError = !pricingNameDraftTrim ? '' : takenPricingNames.includes(pricingNameDraftTrim.toLowerCase()) ? 'This client already has a pricing with this name.' : ''
+  const pricingNameError = !pricingNameDraftTrim ? '' : takenPricingNames.includes(pricingNameDraftTrim.toLowerCase()) ? 'This client already has a rate card with this name.' : ''
   // Name fields for a brand-new saved pricing (edits keep the existing ones).
   const [pricingModes, setPricingModes] = useState([])
   const [rcType, setRcType] = useState('')
@@ -2767,7 +2767,7 @@ export default function NewClient() {
             <h3 className="mt-3 text-base font-semibold text-slate-900">
               <span className="break-words">{tradeName.trim() || legalName.trim() || ACTIVATIONS_SEED.find((r) => r.id === activationId)?.name || 'Client'}</span> created successfully
             </h3>
-            <p className="mt-1.5 text-sm text-slate-500">Add pricing and complete KYC to activate it.</p>
+            <p className="mt-1.5 text-sm text-slate-500">Add a rate card and complete KYC to activate it.</p>
             <button
               type="button"
               onClick={handleClientCreatedContinue}

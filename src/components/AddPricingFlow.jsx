@@ -44,7 +44,7 @@ export default function AddPricingFlow({ open, onClose, client, existingNames, o
 
   const typeValue = rcType === 'Other' ? rcTypeOther.trim() : rcType
   const trimmed = nameDraft.trim()
-  const nameError = trimmed && existingNames.some((n) => n.trim().toLowerCase() === trimmed.toLowerCase()) ? 'This client already has a pricing with this name.' : ''
+  const nameError = trimmed && existingNames.some((n) => n.trim().toLowerCase() === trimmed.toLowerCase()) ? 'This client already has a rate card with this name.' : ''
 
   function finish(pricing) {
     onSubmit({ name, modes, type: typeValue, description: description.trim(), ...pricing })

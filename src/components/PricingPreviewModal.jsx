@@ -101,7 +101,7 @@ export default function PricingPreviewModal({ client, pricing: p, onClose, statu
                 </table>
               </div>
             ) : (
-              <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">The rate grid isn't available for this pricing in the prototype.</p>
+              <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">The rate grid isn't available for this rate card in the prototype.</p>
             )}
           </div>
         </div>

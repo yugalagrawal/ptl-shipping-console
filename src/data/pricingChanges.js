@@ -13,11 +13,11 @@ export const PRICING_CHANGE_STAGE = {
   WITHDRAWN: 'withdrawn',
 }
 export const PRICING_CHANGE_LABEL = {
-  [PRICING_CHANGE_STAGE.SALES]: 'New Pricing · Pending Sales Approval',
-  [PRICING_CHANGE_STAGE.FINANCE]: 'New Pricing · Pending Finance Approval',
-  [PRICING_CHANGE_STAGE.APPROVED]: 'New Pricing · Approved',
-  [PRICING_CHANGE_STAGE.REJECTED]: 'New Pricing · Correction Requested',
-  [PRICING_CHANGE_STAGE.WITHDRAWN]: 'New Pricing · Withdrawn',
+  [PRICING_CHANGE_STAGE.SALES]: 'New Rate Card · Pending Sales Approval',
+  [PRICING_CHANGE_STAGE.FINANCE]: 'New Rate Card · Pending Finance Approval',
+  [PRICING_CHANGE_STAGE.APPROVED]: 'New Rate Card · Approved',
+  [PRICING_CHANGE_STAGE.REJECTED]: 'New Rate Card · Correction Requested',
+  [PRICING_CHANGE_STAGE.WITHDRAWN]: 'New Rate Card · Withdrawn',
 }
 export const PRICING_CHANGE_BADGE = {
   [PRICING_CHANGE_STAGE.SALES]: 'bg-violet-50 text-violet-700',
