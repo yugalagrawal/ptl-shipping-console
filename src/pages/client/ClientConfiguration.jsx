@@ -549,7 +549,7 @@ function RateCardsByMode({ client, canAdd }) {
       <div className="flex items-baseline justify-between gap-3 border-b border-slate-100 px-5 py-2.5">
         <span className="text-sm font-semibold text-slate-900">Rate cards by mode</span>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-slate-400">{pricings.length} {pricings.length === 1 ? 'pricing' : 'pricings'} on this client</span>
+          <span className="text-xs text-slate-400">{pricings.length} {pricings.length === 1 ? 'rate card' : 'rate cards'} on this client</span>
           {canAdd && (
             <button
               type="button"
@@ -557,7 +557,7 @@ function RateCardsByMode({ client, canAdd }) {
               className="inline-flex items-center gap-1.5 rounded-lg bg-brand-orange px-3 py-1.5 text-xs font-semibold text-white shadow-soft transition-colors hover:bg-brand-orange-dark"
             >
               <Icon name="plus" className="h-3.5 w-3.5" />
-              Add new pricing
+              Add new rate card
             </button>
           )}
         </div>

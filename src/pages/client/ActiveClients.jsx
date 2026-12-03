@@ -1,12 +1,19 @@
 import BackButton from '../../components/BackButton.jsx'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext.jsx'
 import Avatar from '../../components/Avatar.jsx'
 import Icon from '../../components/Icon.jsx'
 import { ColumnTh, SortPanel, MultiSelectPanel, RangePanel } from '../../components/ColumnMenu.jsx'
 import { card, thCls, tdCls, rowCls } from '../../components/ui.js'
 import { TIER_BADGE } from '../../data/pricing.js'
 import { CUSTOMER_GROUPS } from '../../data/groups.js'
+import { CUSTOM_GROUPS, createCustomGroup, updateCustomGroup, deleteCustomGroup } from '../../data/customGroups.js'
+import { CLIENT_COLUMNS, DEFAULT_CLIENT_COLUMN_IDS } from '../../data/clientColumns.js'
+import ClientColumnPicker from '../../components/ClientColumnPicker.jsx'
+import ClientCsvModal from '../../components/ClientCsvModal.jsx'
+import CustomGroupModal from '../../components/CustomGroupModal.jsx'
+import ConfirmDialog from '../../components/ConfirmDialog.jsx'
 import { ACTIVE_CLIENTS_SEED, clientCodeFor } from '../../data/clients.js'
 
 // Keeps both the Active Client List and Client Groups tables readable once
@@ -51,123 +58,9 @@ function Pagination({ page, pageSize, totalItems, onPageChange }) {
   )
 }
 
-// A client row's 4 fields, reused by both the Active Client List table and
-// each expanded Client Group's roster — same subset either way, since Client
-// Groups is meant to look "like Active Client List" per how it was asked for.
-function ClientRowFields({ client }) {
-  return (
-    <>
-      <td className={tdCls}>
-        <div className="flex items-center gap-2.5">
-          <Avatar name={client.name} size="sm" />
-          <div>
-            <div className="font-semibold text-slate-900">{client.name}</div>
-            {client.quick ? (
-              <span className="mt-0.5 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">Quick onboarded · {client.quickStatus}</span>
-            ) : (
-              <div className="text-[11px] tabular-nums text-slate-400">{clientCodeFor(client.id, (id) => CUSTOMER_GROUPS.find((g) => g.id === id)?.name)}</div>
-            )}
-          </div>
-        </div>
-      </td>
-      <td className={tdCls}>
-        <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${TIER_BADGE[client.tier] ?? 'bg-slate-100 text-slate-600'}`}>
-          {client.tier}
-        </span>
-      </td>
-      <td className={tdCls}>
-        {client.city}, {client.state}
-      </td>
-      <td className={`${tdCls} tabular-nums`}>{client.creditLimit}</td>
-    </>
-  )
-}
-
-// Preview of the upcoming Custom Groups feature: pick clients, name the group, save.
-// Everything is faded and inert — it only shows what the feature will look like.
-const SAMPLE_GROUPS = [
-  { name: 'Diwali Sale Customers', count: 12 },
-  { name: 'High Value Q4', count: 8 },
-  { name: 'Bad Customers', count: 3 },
-]
-
-function CustomGroupsPreview({ clients, onClose }) {
-  return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/40 p-4" onClick={onClose}>
-      <div className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-soft" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <h3 className="text-sm font-semibold text-slate-900">Custom Groups</h3>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Coming soon</span>
-          </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
-            <Icon name="close" className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="border-b border-slate-100 bg-slate-50 px-5 py-2 text-xs text-slate-500">
-          Preview only — soon you'll pick clients and save them as your own groups. Nothing here is saved yet.
-        </div>
-
-        <div className="relative flex min-h-0 flex-1">
-        <div className="pointer-events-none flex min-h-0 flex-1 select-none opacity-50" aria-hidden="true">
-          <div className="hidden w-56 shrink-0 border-r border-slate-100 p-3 sm:block">
-            <div className="mb-2 flex items-center justify-between px-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Your groups</span>
-              <span className="text-xs font-medium text-brand-orange-dark">+ New</span>
-            </div>
-            <div className="space-y-1">
-              {SAMPLE_GROUPS.map((g, i) => (
-                <div key={g.name} className={`rounded-lg px-3 py-2 ${i === 0 ? 'bg-orange-50' : ''}`}>
-                  <div className="text-sm font-medium text-slate-800">{g.name}</div>
-                  <div className="text-[11px] text-slate-400">{g.count} clients</div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex min-w-0 flex-1 flex-col p-4">
-            <label className="text-xs text-slate-400">Group name</label>
-            <div className="mt-1 rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-800">Diwali Sale Customers</div>
-
-            <label className="mt-4 text-xs text-slate-400">Add clients</label>
-            <div className="mt-1 flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-400">
-              <Icon name="search" className="h-4 w-4" />
-              Search clients…
-            </div>
-
-            <div className="mt-2 min-h-0 flex-1 overflow-hidden rounded-xl ring-1 ring-slate-200">
-              {clients.slice(0, 6).map((c, i) => (
-                <div key={c.id} className="flex items-center gap-3 border-b border-slate-100 px-3 py-2 last:border-b-0">
-                  <span className={`flex h-4 w-4 items-center justify-center rounded border text-[10px] ${i < 3 ? 'border-brand-orange bg-brand-orange text-white' : 'border-slate-300'}`}>{i < 3 ? '✓' : ''}</span>
-                  <Avatar name={c.name} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold text-slate-900">{c.name}</div>
-                    <div className="text-[11px] text-slate-400">{c.city}, {c.state}</div>
-                  </div>
-                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${TIER_BADGE[c.tier] ?? 'bg-slate-100 text-slate-600'}`}>{c.tier}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-3 flex items-center justify-between">
-              <span className="text-xs text-slate-500">3 clients selected</span>
-              <span className="rounded-xl bg-brand-orange px-4 py-2 text-sm font-medium text-white">Save group</span>
-            </div>
-          </div>
-        </div>
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <span className="-rotate-6 rounded-2xl bg-white/80 px-8 py-3 text-5xl font-extrabold uppercase tracking-tight text-slate-700/80 shadow-soft ring-1 ring-slate-200 backdrop-blur-[1px]">
-            Coming soon
-          </span>
-        </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 export default function ActiveClients() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [tab, setTab] = useState('active')
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
@@ -224,7 +117,7 @@ export default function ActiveClients() {
         const d = new Date(b.onboardedAt ?? 0) - new Date(a.onboardedAt ?? 0)
         return sortMode === 'oldest' ? -d : d
       })
-    return { rows: rows.slice((activePage - 1) * PAGE_SIZE, activePage * PAGE_SIZE), total: rows.length }
+    return { rows: rows.slice((activePage - 1) * PAGE_SIZE, activePage * PAGE_SIZE), all: rows, total: rows.length }
   }, [active, debouncedQuery, tiers, locations, credit, sortMode, activePage])
   const isLoadingActive = false
 
@@ -234,21 +127,30 @@ export default function ActiveClients() {
   // a group lists its ACTIVE clients only (pending ones live in Client
   // Approvals, not here) — pending is still surfaced as a small count badge.
   const [groupSort, setGroupSort] = useState('default')
-  const [showCustomGroups, setShowCustomGroups] = useState(false)
+  const [columnIds, setColumnIds] = useState(DEFAULT_CLIENT_COLUMN_IDS)
+  const [showCsv, setShowCsv] = useState(false)
+  const [groupView, setGroupView] = useState('groups') // 'groups' | 'collections'
+  const isColl = groupView === 'collections'
+  const [groupModal, setGroupModal] = useState(null) // null | 'new' | custom group id
+  const [confirmDelete, setConfirmDelete] = useState(null)
+  const [groupVersion, bump] = useState(0)
   const [groupCount, setGroupCount] = useState({ min: '', max: '' })
-  useEffect(() => setGroupsPage(1), [groupCount, groupSort])
+  useEffect(() => setGroupsPage(1), [groupCount, groupSort, groupView])
   const groupRows = useMemo(() => {
     const q = groupQuery.trim().toLowerCase()
     const min = groupCount.min === '' ? -Infinity : Number(groupCount.min)
     const max = groupCount.max === '' ? Infinity : Number(groupCount.max)
-    const rows = CUSTOMER_GROUPS.filter((g) => !q || g.name.toLowerCase().includes(q) || g.id.toLowerCase().includes(q))
+    let rows = CUSTOMER_GROUPS.filter((g) => !q || g.name.toLowerCase().includes(q) || g.id.toLowerCase().includes(q))
       .map((g) => {
         const activeClients = active.filter((c) => c.groupId === g.id)
         // A group's "last updated" = when its most recent client was onboarded.
         const latest = [...activeClients].sort((a, b) => new Date(b.onboardedAt ?? 0) - new Date(a.onboardedAt ?? 0))[0]
         return { group: g, activeClients, updatedAt: latest ? new Date(latest.onboardedAt ?? 0).getTime() : 0, updatedLabel: latest?.onboardedOn ?? '' }
       })
-      .filter((r) => r.activeClients.length >= min && r.activeClients.length <= max)
+    const custom = CUSTOM_GROUPS.filter((g) => !q || g.name.toLowerCase().includes(q) || g.id.toLowerCase().includes(q))
+      .map((g) => ({ group: { id: g.id, name: g.name }, custom: true, createdBy: g.createdBy, activeClients: active.filter((c) => g.clientIds.includes(c.id)), updatedAt: g.updatedAt, updatedLabel: g.updatedOn }))
+    rows = isColl ? custom : rows
+    rows = rows.filter((r) => r.activeClients.length >= min && r.activeClients.length <= max)
     if (groupSort === 'az') rows.sort((a, b) => a.group.name.localeCompare(b.group.name))
     else if (groupSort === 'za') rows.sort((a, b) => b.group.name.localeCompare(a.group.name))
     else if (groupSort === 'most') rows.sort((a, b) => b.activeClients.length - a.activeClients.length)
@@ -256,12 +158,120 @@ export default function ActiveClients() {
     else if (groupSort === 'recent') rows.sort((a, b) => b.updatedAt - a.updatedAt)
     else if (groupSort === 'oldest') rows.sort((a, b) => (a.updatedAt || Infinity) - (b.updatedAt || Infinity))
     return rows
-  }, [active, groupQuery, groupSort, groupCount])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, groupQuery, groupSort, groupCount, groupVersion, isColl])
   const pagedGroups = groupRows.slice((groupsPage - 1) * PAGE_SIZE, groupsPage * PAGE_SIZE)
 
   function handleGroupSearchChange(value) {
     setGroupQuery(value)
     setGroupsPage(1)
+  }
+
+  const csvFilters = [
+    debouncedQuery && `Search: "${debouncedQuery}"`,
+    tiers.length > 0 && `Tier: ${tiers.join(', ')}`,
+    locations.length > 0 && `Location: ${locations.join(', ')}`,
+    (credit.min !== '' || credit.max !== '') && `Credit limit: ${credit.min !== '' ? `₹${Number(credit.min).toLocaleString('en-IN')}` : 'any'} to ${credit.max !== '' ? `₹${Number(credit.max).toLocaleString('en-IN')}` : 'any'}`,
+  ].filter(Boolean)
+
+  // Table order = definition order, with Onboarded kept last of the originals (after Credit limit).
+  const shownCols = useMemo(() => {
+    const base = CLIENT_COLUMNS.filter((c) => c.id !== 'onboarded')
+    const at = base.findIndex((c) => c.id === 'credit')
+    const ordered = [...base.slice(0, at + 1), CLIENT_COLUMNS.find((c) => c.id === 'onboarded'), ...base.slice(at + 1)]
+    return ordered.filter((c) => columnIds.includes(c.id))
+  }, [columnIds])
+
+  // Column header for each shown column: the five original ones keep their sort/filter menus.
+  const headFor = (col) => {
+    switch (col.id) {
+      case 'client':
+        return (
+          <ColumnTh key="client"
+            label="Client"
+            kind="sort"
+            active={sortMode === 'az' || sortMode === 'za'}
+            panel={(close) => (
+              <SortPanel
+                value={sortMode}
+                onChange={setSortMode}
+                close={close}
+                options={[
+                  { value: 'recent', label: 'Most recent' },
+                  { value: 'az', label: 'Alphabetical A → Z' },
+                  { value: 'za', label: 'Alphabetical Z → A' },
+                ]}
+              />
+            )}
+          />
+        )
+      case 'tier':
+        return (
+          <ColumnTh key="tier" label="Tier" active={tiers.length > 0} panel={() => <MultiSelectPanel options={tierOptions} values={tiers} onChange={setTiers} />} />
+        )
+      case 'location':
+        return (
+          <ColumnTh key="location"
+            label="Location"
+            active={locations.length > 0}
+            panel={() => <MultiSelectPanel options={locationOptions} values={locations} onChange={setLocations} searchable placeholder="Search city or state…" />}
+          />
+        )
+      case 'credit':
+        return (
+          <ColumnTh key="credit" label="Credit limit" active={credit.min !== '' || credit.max !== ''} panel={() => <RangePanel min={credit.min} max={credit.max} onChange={setCredit} prefix="₹" />} />
+        )
+      case 'onboarded':
+        return (
+          <ColumnTh key="onboarded"
+            label="Onboarded"
+            kind="sort"
+            active={sortMode === 'oldest'}
+            panel={(close) => (
+              <SortPanel
+                value={sortMode}
+                onChange={setSortMode}
+                close={close}
+                options={[
+                  { value: 'recent', label: 'Recently onboarded' },
+                  { value: 'oldest', label: 'Earliest onboarded' },
+                ]}
+              />
+            )}
+          />
+        )
+      default:
+        return <th key={col.id} className={`${thCls} whitespace-nowrap`}>{col.label}</th>
+    }
+  }
+
+  const cellFor = (c, col) => {
+    if (col.id === 'client') {
+      return (
+        <td key="client" className={tdCls}>
+          <div className="flex items-center gap-2.5">
+            <Avatar name={c.name} size="sm" />
+            <div>
+              <div className="font-semibold text-slate-900">{c.name}</div>
+              {c.quick ? (
+                <span className="mt-0.5 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">Quick onboarded · {c.quickStatus}</span>
+              ) : (
+                <div className="text-[11px] tabular-nums text-slate-400">{clientCodeFor(c.id, (id) => CUSTOMER_GROUPS.find((g) => g.id === id)?.name)}</div>
+              )}
+            </div>
+          </div>
+        </td>
+      )
+    }
+    if (col.id === 'tier') {
+      return (
+        <td key="tier" className={tdCls}>
+          <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${TIER_BADGE[c.tier] ?? 'bg-slate-100 text-slate-600'}`}>{c.tier}</span>
+        </td>
+      )
+    }
+    const v = col.get(c)
+    return <td key={col.id} className={`${tdCls} whitespace-nowrap ${col.id === 'onboarded' ? 'text-slate-400' : ''} ${col.id === 'credit' ? 'tabular-nums' : ''}`}>{v || '—'}</td>
   }
 
   function openClient(clientId) {
@@ -289,7 +299,7 @@ export default function ActiveClients() {
           onClick={() => setTab('groups')}
           className={`rounded-lg px-4 py-2 font-medium transition-colors ${tab === 'groups' ? 'bg-white text-slate-900 shadow-soft' : 'text-slate-500 hover:text-slate-700'}`}
         >
-          Client Groups <span className="text-slate-400">({CUSTOMER_GROUPS.length})</span>
+          Client Groups &amp; Collections
         </button>
       </div>
 
@@ -311,25 +321,14 @@ export default function ActiveClients() {
                 Clear filters
               </button>
             )}
+            <ClientColumnPicker value={columnIds} onChange={setColumnIds} />
             <button
               type="button"
-              disabled
-              title="Choose which client details to show as columns — coming soon (GSTIN, PAN, POC names, contract dates, and more)"
-              className="ml-auto inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-400 opacity-60"
-            >
-              <Icon name="grid" className="h-4 w-4" />
-              Select columns
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Coming soon</span>
-            </button>
-            <button
-              type="button"
-              disabled
-              title="Client details CSV export is coming soon"
-              className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-400 opacity-60"
+              onClick={() => setShowCsv(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
             >
               <Icon name="download" className="h-4 w-4" />
               Download CSV
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Coming soon</span>
             </button>
           </div>
 
@@ -338,54 +337,14 @@ export default function ActiveClients() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-100">
-                    <ColumnTh
-                      label="Client"
-                      kind="sort"
-                      active={sortMode === 'az' || sortMode === 'za'}
-                      panel={(close) => (
-                        <SortPanel
-                          value={sortMode}
-                          onChange={setSortMode}
-                          close={close}
-                          options={[
-                            { value: 'recent', label: 'Most recent' },
-                            { value: 'az', label: 'Alphabetical A → Z' },
-                            { value: 'za', label: 'Alphabetical Z → A' },
-                          ]}
-                        />
-                      )}
-                    />
-                    <ColumnTh label="Tier" active={tiers.length > 0} panel={() => <MultiSelectPanel options={tierOptions} values={tiers} onChange={setTiers} />} />
-                    <ColumnTh
-                      label="Location"
-                      active={locations.length > 0}
-                      panel={() => <MultiSelectPanel options={locationOptions} values={locations} onChange={setLocations} searchable placeholder="Search city or state…" />}
-                    />
-                    <ColumnTh label="Credit limit" active={credit.min !== '' || credit.max !== ''} panel={() => <RangePanel min={credit.min} max={credit.max} onChange={setCredit} prefix="₹" />} />
-                    <ColumnTh
-                      label="Onboarded"
-                      kind="sort"
-                      active={sortMode === 'oldest'}
-                      panel={(close) => (
-                        <SortPanel
-                          value={sortMode}
-                          onChange={setSortMode}
-                          close={close}
-                          options={[
-                            { value: 'recent', label: 'Recently onboarded' },
-                            { value: 'oldest', label: 'Earliest onboarded' },
-                          ]}
-                        />
-                      )}
-                    />
+                    {shownCols.map((col) => headFor(col))}
                     <th className={thCls}></th>
                   </tr>
                 </thead>
                 <tbody>
                   {activeResult.rows.map((c) => (
                     <tr key={c.id} className={`${rowCls} cursor-pointer`} onClick={() => openClient(c.id)}>
-                      <ClientRowFields client={c} />
-                      <td className={`${tdCls} text-slate-400`}>{c.onboardedOn}</td>
+                      {shownCols.map((col) => cellFor(c, col))}
                       <td className={tdCls}>
                         <Icon name="chevron" className="h-4 w-4 -rotate-90 text-slate-400" />
                       </td>
@@ -393,7 +352,7 @@ export default function ActiveClients() {
                   ))}
                   {!isLoadingActive && activeResult.total === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-6 py-8 text-center text-sm text-slate-400">
+                      <td colSpan={shownCols.length + 1} className="px-6 py-8 text-center text-sm text-slate-400">
                         No clients match{query ? ` "${query}"` : ''}.
                       </td>
                     </tr>
@@ -408,6 +367,17 @@ export default function ActiveClients() {
 
       {tab === 'groups' && (
         <>
+          <div className="flex flex-wrap items-center gap-2">
+            {[['groups', 'Client Groups', CUSTOMER_GROUPS.length], ['collections', 'Collections', CUSTOM_GROUPS.length]].map(([k, l, n]) => (
+              <button key={k} type="button" onClick={() => setGroupView(k)}
+                className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${groupView === k ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>
+                {l} <span className={groupView === k ? 'text-slate-300' : 'text-slate-400'}>({n})</span>
+              </button>
+            ))}
+            <span className="ml-1 text-xs text-slate-400">
+              {isColl ? 'Your own buckets of clients. A client can be in many collections.' : 'Parent companies and the legal entities under them.'}
+            </span>
+          </div>
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative max-w-sm flex-1">
               <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -415,7 +385,7 @@ export default function ActiveClients() {
                 type="text"
                 value={groupQuery}
                 onChange={(e) => handleGroupSearchChange(e.target.value)}
-                placeholder="Search by group name or ID…"
+                placeholder={isColl ? 'Search by collection name or ID…' : 'Search by group name or ID…'}
                 className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline focus:outline-2 focus:outline-brand-orange/40"
               />
             </div>
@@ -424,15 +394,16 @@ export default function ActiveClients() {
                 Reset
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setShowCustomGroups(true)}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-500 transition-colors hover:bg-slate-50"
-            >
-              <Icon name="plus" className="h-4 w-4" />
-              Custom Groups
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Coming soon</span>
-            </button>
+            {isColl && (
+              <button
+                type="button"
+                onClick={() => setGroupModal('new')}
+                className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-brand-orange px-4 py-2 text-sm font-medium text-white shadow-soft transition-colors hover:bg-brand-orange-dark"
+              >
+                <Icon name="plus" className="h-4 w-4" />
+                Collection
+              </button>
+            )}
           </div>
 
           <div className={`overflow-hidden ${card}`}>
@@ -441,7 +412,7 @@ export default function ActiveClients() {
                 <thead>
                   <tr className="border-b border-slate-100">
                     <ColumnTh
-                      label="Group"
+                      label={isColl ? 'Collection Name' : 'Group Name'}
                       kind="sort"
                       active={groupSort === 'az' || groupSort === 'za'}
                       panel={(close) => (
@@ -458,7 +429,7 @@ export default function ActiveClients() {
                       )}
                     />
                     <ColumnTh
-                      label="Active clients"
+                      label="Clients in it"
                       active={groupCount.min !== '' || groupCount.max !== '' || groupSort === 'most' || groupSort === 'least'}
                       panel={(close) => (
                         <>
@@ -479,7 +450,7 @@ export default function ActiveClients() {
                       )}
                     />
                     <ColumnTh
-                      label="Last updated on"
+                      label="Last Updated on"
                       kind="sort"
                       active={groupSort === 'recent' || groupSort === 'oldest'}
                       panel={(close) => (
@@ -494,11 +465,12 @@ export default function ActiveClients() {
                         />
                       )}
                     />
+                    {isColl && <th className={thCls}>Created by</th>}
                     <th className={thCls}></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {pagedGroups.map(({ group, activeClients, updatedLabel }) => {
+                  {pagedGroups.map(({ group, custom, createdBy, activeClients, updatedLabel }) => {
                     const isOpen = expandedGroupId === group.id
                     return (
                       <Fragment key={group.id}>
@@ -507,20 +479,30 @@ export default function ActiveClients() {
                             <div className="flex items-center gap-2.5">
                               <Avatar name={group.name} size="sm" />
                               <div>
-                                <div className="font-semibold text-slate-900">{group.name}</div>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-semibold text-slate-900">{group.name}</span>
+                                </div>
                                 <div className="text-[11px] tabular-nums text-slate-400">{group.id}</div>
                               </div>
                             </div>
                           </td>
                           <td className={`${tdCls} tabular-nums`}>{activeClients.length}</td>
                           <td className={`${tdCls} text-slate-500`}>{updatedLabel || '—'}</td>
+                          {isColl && <td className={tdCls}>{createdBy || '—'}</td>}
                           <td className={tdCls}>
-                            <Icon name="chevron" className={`h-4 w-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                            <div className="flex items-center justify-end gap-2">
+                              {custom && (
+                                <button type="button" title="Edit collection" onClick={(e) => { e.stopPropagation(); setGroupModal(group.id) }} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+                                  <Icon name="edit" className="h-4 w-4" />
+                                </button>
+                              )}
+                              <Icon name="chevron" className={`h-4 w-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                            </div>
                           </td>
                         </tr>
                         {isOpen && (
                           <tr>
-                            <td colSpan={4} className="border-t border-slate-100 bg-slate-50/50 px-6 py-3">
+                            <td colSpan={isColl ? 5 : 4} className="border-t border-slate-100 bg-slate-50/50 px-6 py-3">
                               {activeClients.length === 0 ? (
                                 <p className="text-sm text-slate-400">No active clients in this group yet.</p>
                               ) : (
@@ -557,7 +539,7 @@ export default function ActiveClients() {
                   })}
                   {pagedGroups.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="px-6 py-8 text-center text-sm text-slate-400">No groups match.</td>
+                      <td colSpan={isColl ? 5 : 4} className="px-6 py-8 text-center text-sm text-slate-400">{isColl && !groupQuery ? 'No collections yet. Use + Collection to create one.' : isColl ? 'No collections match.' : 'No groups match.'}</td>
                     </tr>
                   )}
                 </tbody>
@@ -567,7 +549,36 @@ export default function ActiveClients() {
           </div>
         </>
       )}
-      {showCustomGroups && <CustomGroupsPreview clients={active} onClose={() => setShowCustomGroups(false)} />}
+      {showCsv && <ClientCsvModal columnIds={columnIds} rowCount={activeResult.total} filters={csvFilters} onClose={() => setShowCsv(false)} />}
+      {groupModal && (() => {
+        const editing = groupModal === 'new' ? null : CUSTOM_GROUPS.find((g) => g.id === groupModal)
+        return (
+          <CustomGroupModal
+            key={groupModal}
+            group={editing}
+            clients={active}
+            takenNames={[...CUSTOM_GROUPS, ...CUSTOMER_GROUPS].filter((g) => g.id !== editing?.id).map((g) => g.name)}
+            onClose={() => setGroupModal(null)}
+            onSave={(name, ids) => {
+              if (editing) updateCustomGroup(editing.id, name, ids)
+              else createCustomGroup(name, ids, user?.name ?? '')
+              setGroupModal(null)
+              bump((v) => v + 1)
+            }}
+            onDelete={() => setConfirmDelete(editing)}
+          />
+        )
+      })()}
+      <ConfirmDialog
+        open={!!confirmDelete}
+        danger
+        title={`Delete "${confirmDelete?.name}"?`}
+        message="Only the collection is removed. The clients in it stay as they are."
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={() => { deleteCustomGroup(confirmDelete.id); setConfirmDelete(null); setGroupModal(null); bump((v) => v + 1) }}
+      />
     </div>
   )
 }

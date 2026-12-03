@@ -6,6 +6,9 @@ import Icon from '../../components/Icon.jsx'
 import { ColumnTh, SortPanel, MultiSelectPanel } from '../../components/ColumnMenu.jsx'
 import { card, thCls, tdCls, rowCls } from '../../components/ui.js'
 import { PARTNERS, PARTNER_TYPES } from '../../data/partners.js'
+import { PARTNER_COLUMNS, PARTNER_COLUMN_GROUPS, DEFAULT_PARTNER_COLUMN_IDS, PARTNER_TABLE_ORDER } from '../../data/partnerColumns.js'
+import ClientColumnPicker from '../../components/ClientColumnPicker.jsx'
+import ClientCsvModal from '../../components/ClientCsvModal.jsx'
 
 // Mirrors My Clients' own pagination (ActiveClients.jsx) — keeps the roster
 // readable once it grows past what fits on one screen.
@@ -58,6 +61,8 @@ export default function MyPartners() {
   const [types, setTypes] = useState([])
   const [cities, setCities] = useState([])
   const [statuses, setStatuses] = useState([])
+  const [columnIds, setColumnIds] = useState(DEFAULT_PARTNER_COLUMN_IDS)
+  const [showCsv, setShowCsv] = useState(false)
 
   // Search waits for typing to settle, same as a real search-as-you-type call.
   useEffect(() => {
@@ -93,6 +98,109 @@ export default function MyPartners() {
     return { rows: rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), total: rows.length }
   }, [partners, debouncedQuery, types, cities, statuses, sortMode, page])
 
+  const shownCols = useMemo(() => PARTNER_TABLE_ORDER.filter((id) => columnIds.includes(id)).map((id) => PARTNER_COLUMNS.find((c) => c.id === id)), [columnIds])
+
+  const headFor = (col) => {
+    switch (col.id) {
+      case 'partner':
+        return (
+        <ColumnTh key="partner"
+          label="Partner"
+          kind="sort"
+          active={sortMode === 'az' || sortMode === 'za'}
+          panel={(close) => (
+            <SortPanel
+              value={sortMode}
+              onChange={setSortMode}
+              close={close}
+              options={[
+                { value: 'recent', label: 'Most recent' },
+                { value: 'az', label: 'Alphabetical A → Z' },
+                { value: 'za', label: 'Alphabetical Z → A' },
+              ]}
+            />
+          )}
+        />
+        )
+      case 'type':
+        return (
+        <ColumnTh key="type" label="Type" active={types.length > 0} panel={() => <MultiSelectPanel options={typeOptions} values={types} onChange={setTypes} />} />
+        )
+      case 'city':
+        return (
+        <ColumnTh key="city"
+          label="City"
+          active={cities.length > 0}
+          panel={() => <MultiSelectPanel options={cityOptions} values={cities} onChange={setCities} searchable placeholder="Search city…" />}
+        />
+        )
+      case 'status':
+        return (
+        <ColumnTh key="status" label="Status" active={statuses.length > 0} panel={() => <MultiSelectPanel options={statusOptions} values={statuses} onChange={setStatuses} />} />
+        )
+      case 'onboarded':
+        return (
+        <ColumnTh key="onboarded"
+          label="Onboarded"
+          kind="sort"
+          active={sortMode === 'oldest'}
+          panel={(close) => (
+            <SortPanel
+              value={sortMode}
+              onChange={setSortMode}
+              close={close}
+              options={[
+                { value: 'recent', label: 'Recently onboarded' },
+                { value: 'oldest', label: 'Earliest onboarded' },
+              ]}
+            />
+          )}
+        />
+        )
+      default:
+        return <th key={col.id} className={`${thCls} whitespace-nowrap`}>{col.label}</th>
+    }
+  }
+
+  const cellFor = (p, col) => {
+    if (col.id === 'partner') {
+      return (
+        <td key="partner" className={tdCls}>
+          <div className="flex items-center gap-2.5">
+            <Avatar name={p.organisationName} size="sm" />
+            <div>
+              <div className="font-semibold text-slate-900">{p.organisationName}</div>
+              <div className="text-[11px] tabular-nums text-slate-400">{p.id}</div>
+            </div>
+          </div>
+        </td>
+      )
+    }
+    if (col.id === 'poc') {
+      return (
+        <td key="poc" className={tdCls}>
+          <div className="text-slate-800">{p.pocName || '—'}</div>
+          <div className="text-[11px] tabular-nums text-slate-400">{p.pocPhone || '—'}</div>
+        </td>
+      )
+    }
+    if (col.id === 'status') {
+      return (
+        <td key="status" className={tdCls}>
+          <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${p.status === 'Active' ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'}`}>{p.status}</span>
+        </td>
+      )
+    }
+    return <td key={col.id} className={`${tdCls} whitespace-nowrap ${col.id === 'onboarded' ? 'text-slate-400' : ''}`}>{col.get(p) || '—'}</td>
+  }
+
+  const csvFilters = [
+    debouncedQuery && `Search: "${debouncedQuery}"`,
+    types.length > 0 && `Type: ${types.join(', ')}`,
+    cities.length > 0 && `City: ${cities.join(', ')}`,
+    statuses.length > 0 && `Status: ${statuses.join(', ')}`,
+  ].filter(Boolean)
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
@@ -117,25 +225,14 @@ export default function MyPartners() {
             Clear filters
           </button>
         )}
+        <ClientColumnPicker value={columnIds} onChange={setColumnIds} columns={PARTNER_COLUMNS} groups={PARTNER_COLUMN_GROUPS} defaultIds={DEFAULT_PARTNER_COLUMN_IDS} />
         <button
           type="button"
-          disabled
-          title="Choose which partner details to show as columns — coming soon"
-          className="ml-auto inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-400 opacity-60"
-        >
-          <Icon name="grid" className="h-4 w-4" />
-          Select columns
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Coming soon</span>
-        </button>
-        <button
-          type="button"
-          disabled
-          title="Partner details CSV export is coming soon"
-          className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-400 opacity-60"
+          onClick={() => setShowCsv(true)}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
         >
           <Icon name="download" className="h-4 w-4" />
           Download CSV
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Coming soon</span>
         </button>
       </div>
 
@@ -144,74 +241,14 @@ export default function MyPartners() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-100">
-                <ColumnTh
-                  label="Partner"
-                  kind="sort"
-                  active={sortMode === 'az' || sortMode === 'za'}
-                  panel={(close) => (
-                    <SortPanel
-                      value={sortMode}
-                      onChange={setSortMode}
-                      close={close}
-                      options={[
-                        { value: 'recent', label: 'Most recent' },
-                        { value: 'az', label: 'Alphabetical A → Z' },
-                        { value: 'za', label: 'Alphabetical Z → A' },
-                      ]}
-                    />
-                  )}
-                />
-                <th className={thCls}>POC</th>
-                <ColumnTh label="Type" active={types.length > 0} panel={() => <MultiSelectPanel options={typeOptions} values={types} onChange={setTypes} />} />
-                <ColumnTh
-                  label="City"
-                  active={cities.length > 0}
-                  panel={() => <MultiSelectPanel options={cityOptions} values={cities} onChange={setCities} searchable placeholder="Search city…" />}
-                />
-                <ColumnTh label="Status" active={statuses.length > 0} panel={() => <MultiSelectPanel options={statusOptions} values={statuses} onChange={setStatuses} />} />
-                <ColumnTh
-                  label="Onboarded"
-                  kind="sort"
-                  active={sortMode === 'oldest'}
-                  panel={(close) => (
-                    <SortPanel
-                      value={sortMode}
-                      onChange={setSortMode}
-                      close={close}
-                      options={[
-                        { value: 'recent', label: 'Recently onboarded' },
-                        { value: 'oldest', label: 'Earliest onboarded' },
-                      ]}
-                    />
-                  )}
-                />
+                {shownCols.map((col) => headFor(col))}
                 <th className={thCls}></th>
               </tr>
             </thead>
             <tbody>
               {result.rows.map((p) => (
                 <tr key={p.id} className={`${rowCls} cursor-pointer`} onClick={() => navigate(`/partner-module/my-partners/${p.id}`)}>
-                  <td className={tdCls}>
-                    <div className="flex items-center gap-2.5">
-                      <Avatar name={p.organisationName} size="sm" />
-                      <div>
-                        <div className="font-semibold text-slate-900">{p.organisationName}</div>
-                        <div className="text-[11px] tabular-nums text-slate-400">{p.id}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className={tdCls}>
-                    <div className="text-slate-800">{p.pocName || '—'}</div>
-                    <div className="text-[11px] tabular-nums text-slate-400">{p.pocPhone || '—'}</div>
-                  </td>
-                  <td className={tdCls}>{p.type}</td>
-                  <td className={tdCls}>{p.city || '—'}</td>
-                  <td className={tdCls}>
-                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${p.status === 'Active' ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'}`}>
-                      {p.status}
-                    </span>
-                  </td>
-                  <td className={`${tdCls} text-slate-400`}>{p.onboardedOn ?? '—'}</td>
+                  {shownCols.map((col) => cellFor(p, col))}
                   <td className={tdCls}>
                     <Icon name="chevron" className="h-4 w-4 -rotate-90 text-slate-400" />
                   </td>
@@ -219,7 +256,7 @@ export default function MyPartners() {
               ))}
               {result.total === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-6 py-8 text-center text-sm text-slate-400">
+                  <td colSpan={shownCols.length + 1} className="px-6 py-8 text-center text-sm text-slate-400">
                     No partners match{query ? ` "${query}"` : ''}.
                   </td>
                 </tr>
@@ -229,6 +266,7 @@ export default function MyPartners() {
         </div>
         <Pagination page={page} pageSize={PAGE_SIZE} totalItems={result.total} onPageChange={setPage} />
       </div>
+      {showCsv && <ClientCsvModal columnIds={columnIds} rowCount={result.total} filters={csvFilters} columns={PARTNER_COLUMNS} noun="partner" filePrefix="partner-list" onClose={() => setShowCsv(false)} />}
     </div>
   )
 }

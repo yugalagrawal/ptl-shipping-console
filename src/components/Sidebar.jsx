@@ -6,7 +6,7 @@ import Icon from './Icon.jsx'
 import flowLogo from '../assets/flow-logo.svg'
 
 // Modules that are almost function ready — shown with a tick in the sidebar.
-const READY_MODULES = ['client-module', 'partner-module', 'order-module', 'docket-module', 'master-module', 'user-module']
+const READY_MODULES = ['dashboard', 'client-module', 'partner-module', 'order-module', 'docket-module', 'master-module', 'user-module']
 
 function itemActiveClass(isActive) {
   return `group flex flex-1 items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${
@@ -45,15 +45,14 @@ export default function Sidebar() {
 
   const visibleSystemInfo = can(SYSTEM_INFO_MODULE.key) ? SYSTEM_INFO_MODULE : null
 
-  // Ready (ticked) modules together first, then the rest, with Birdview placed right after Trip Module.
+  // Birdview is independent and always first; then ready (ticked) modules, then the rest.
   const allModules = [...visibleModules, ...(visibleAdminModule ? [visibleAdminModule] : []), ...(visibleSystemInfo ? [visibleSystemInfo] : [])]
   const rest = allModules.filter((m) => m.key !== 'dashboard' && !READY_MODULES.includes(m.key))
   const birdview = allModules.filter((m) => m.key === 'dashboard')
-  const tripAt = rest.findIndex((m) => m.key === 'trip-management')
-  const restOrdered = tripAt >= 0 ? [...rest.slice(0, tripAt + 1), ...birdview, ...rest.slice(tripAt + 1)] : [...birdview, ...rest]
   const orderedModules = [
-    ...READY_MODULES.map((k) => allModules.find((m) => m.key === k)).filter(Boolean),
-    ...restOrdered,
+    ...birdview,
+    ...READY_MODULES.filter((k) => k !== 'dashboard').map((k) => allModules.find((m) => m.key === k)).filter(Boolean),
+    ...rest,
   ]
 
   return (
@@ -72,7 +71,15 @@ export default function Sidebar() {
                     <span className={isActive ? 'text-brand-orange-light' : 'text-slate-400 group-hover:text-slate-200'}>
                       <Icon name={m.icon} />
                     </span>
-                    {m.label}
+                    <span className="flex flex-1 items-center gap-1.5">
+                      {m.label}
+                      {READY_MODULES.includes(m.key) && (
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-label="Almost function ready" role="img">
+                          <title>Almost function ready</title>
+                          <path d="M3 8.5 6.5 12 13 4.5" />
+                        </svg>
+                      )}
+                    </span>
                   </>
                 )}
               </NavLink>

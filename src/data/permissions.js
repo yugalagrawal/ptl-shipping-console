@@ -61,6 +61,7 @@ export const FUNCTIONS = [
   { id: 'partner-approvals.manage', label: 'Approve partners', module: 'Partner Module' },
   { id: 'my-partners.view', label: 'View', module: 'Partner Module' },
   { id: 'partner-configuration.view', label: 'View', module: 'Partner Module' },
+  { id: 'partner-configuration.manage', label: 'Edit configuration', module: 'Partner Module' },
   { id: 'partner-email-logs.view', label: 'View', module: 'Partner Module' },
   { id: 'partner-prospects.view', label: 'View', module: 'Partner Module' },
 
@@ -186,7 +187,7 @@ const RAW_TASKS = [
   { id: 'partner-onboarding', label: 'Partner Onboarding', module: 'Partner Module', levels: { 'Read Only': 'partner-onboarding.view', 'Create': 'partner-onboarding.manage' } },
   { id: 'partner-approvals', label: 'Partner Approvals', module: 'Partner Module', levels: { 'Read Only': 'partner-approvals.view', 'Approve': 'partner-approvals.manage' } },
   { id: 'my-partners', label: 'My Partners', module: 'Partner Module', levels: { 'Read Only': 'my-partners.view' } },
-  { id: 'partner-configuration', label: 'Partner Configuration', module: 'Partner Module', levels: { 'Read Only': 'partner-configuration.view' } },
+  { id: 'partner-configuration', label: 'Partner Configuration', module: 'Partner Module', levels: { 'Read Only': 'partner-configuration.view', 'Edit': 'partner-configuration.manage' } },
   { id: 'partner-email-logs', label: 'Partner Email Logs', module: 'Partner Module', levels: { 'Read Only': 'partner-email-logs.view' } },
   { id: 'partner-prospects', label: 'Partner Prospects', module: 'Partner Module', levels: { 'Read Only': 'partner-prospects.view' } },
 
